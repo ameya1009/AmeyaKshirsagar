@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ameya Kshirsagar · Software Engineer</title>
+<meta name="description" content="Final-year E&amp;TC engineer in Pune building backend systems, test automation, real-time services, and embedded/RTL hardware. Founder of Docodo.">
+<meta name="theme-color" content="#06222B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/pcb.css">
+<script defer src="js/pcb-core.js"></script>
+<script defer src="js/pcb-app.js"></script>
+</head>
+<body>
+<canvas id="pcb" aria-hidden="true"></canvas>
+<div id="fx" aria-hidden="true"></div>
+<div id="bar" aria-hidden="true"></div>
+
+<header>
+  <span>Ameya Kshirsagar</span>
+  <nav aria-label="Primary">
+    <a href="#s-docodo">Work</a>
+    <a href="#s-alu">Hardware</a>
+    <a href="#s-tooling">Tooling</a>
+    <a href="#s-h1">Off duty</a>
+    <a href="#s-contact">Contact</a>
+    <a href="classic.html">Classic view</a>
+  </nav>
+</header>
+
+<main>
+  <!-- 0 -->
+  <section class="scene hero" id="s-hero">
+    <h1 id="h1">I build the systems behind the screen.</h1>
+    <p>Final-year electronics and telecommunication engineer in Pune (MMCOE, SPPU). Software Engineer — Test Automation, API Reliability, Backend Systems &amp; Embedded/RTL Hardware. Founder of Docodo.</p>
+    <div class="hint"><i></i>Scroll to zoom into the board</div>
+  </section>
+
+  <!-- 1 -->
+  <section class="scene" id="s-docodo">
+    <div class="panel rv">
+      <h2>Docodo</h2>
+      <div class="meta">Founder &amp; Full-Stack Engineer · Jun 2025 to now</div>
+      <p>A 3-tier business operations SaaS (100+ commits on Vercel) for local service businesses: bookings, Razorpay billing/reconciliation, CRM, and customer messages in one place. Initial clinic clients are onboarded.</p>
+      <ul>
+        <li>Next.js 16, Node.js/Express in TypeScript, Prisma 7, PostgreSQL &amp; Supabase.</li>
+        <li>Authenticated WhatsApp webhooks for confirmations, reminders and reviews.</li>
+        <li>Google Gemini API with deterministic fallback responses during upstream outages.</li>
+        <li><strong>Verified:</strong> <code>frontend/</code> Vitest 29 files / 280 passed in 17.67s, <code>eslint . --quiet</code> &amp; <code>tsc --noEmit</code> exit 0.</li>
+      </ul>
+      <div class="win">
+        <div class="b"><i></i><i></i><i></i>docodo.in · live</div>
+        <iframe src="https://docodo.in" title="Live Docodo website" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      </div>
+      <p class="soft" style="font-size:.85rem">Blank frame? The site blocks embedding. Open it directly.</p>
+      <div class="btn-row">
+        <a class="btn p" href="https://docodo.in" target="_blank" rel="noopener noreferrer">Open docodo.in</a>
+        <a class="btn" href="https://github.com/ameya1009/Docodo.in" target="_blank" rel="noopener noreferrer">Source</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="scene R" id="s-nexus">
+    <div class="panel rv">
+      <h2>NexusFlow</h2>
+      <div class="meta">Team lead (3 engineers) · Infotact Solutions</div>
+      <p>An IoT telemetry rule-engine platform compiling React Flow graphs into RxJS streams with MongoDB Time-Series ingestion and live Socket.io broadcasts.</p>
+      <ul>
+        <li>Authored frozen REST and WebSocket contracts and a test plan matrix for the team.</li>
+        <li>Batch ingestion, MongoDB time-series storage, cooldown-guarded webhook alerts.</li>
+        <li><strong>Verified:</strong> Server <code>npm test</code> 64 passed; Client <code>npm run lint</code> exit 0 &amp; 10 passed.</li>
+      </ul>
+      <div class="btn-row">
+        <a class="btn" href="https://github.com/ameya1009/-NexusFlow-Visual-IoT-Telemetry-Rule-Engine" target="_blank" rel="noopener noreferrer">Source</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="scene" id="s-proxi">
+    <div class="panel rv">
+      <h2>ProxiSpeak</h2>
+      <div class="meta">Infotact Solutions · team of four</div>
+      <p>2D geospatial voice chat that works like a real office: Web Audio API 3D HRTF spatial mixing, peer-to-peer WebRTC audio, Socket.io signaling, and MongoDB geospatial queries.</p>
+      <ul>
+        <li><strong>Verified:</strong> Root <code>npm test</code> 32 assertion groups passed; <code>backend</code> 5 passed; <code>client/world</code> lint &amp; Vite build exit 0.</li>
+      </ul>
+      <div class="btn-row">
+        <a class="btn" href="https://github.com/ameya1009/ProxiSpeak-Geospatial-Proximity-Audio-Ecosystem" target="_blank" rel="noopener noreferrer">Source</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="scene R" id="s-lora">
+    <div class="panel rv">
+      <h2>Off-grid LoRa alerts</h2>
+      <div class="meta">B.E. Final-Year Project · presented at NLPC-2026, IETE Pune</div>
+      <p>An emergency alert and telemetry network operating without cellular coverage. Embedded C and C++ firmware on ESP32 and SX1278 LoRa (433 MHz) nodes transmits and verifies peer-to-peer alert packets.</p>
+      <p class="soft">Companion Multi-Provider AI Router (MCP Server) in Python/pytest routes prompts across Anthropic, OpenAI, and Google with a typed exception hierarchy.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="scene" id="s-alu">
+    <div class="panel rv">
+      <h2>Hardware &amp; RTL Verification</h2>
+      <div class="meta">Verilog HDL · Synopsys EDA · Node.js/TypeScript</div>
+      <p>Synthesizable digital IPs paired with SDC constraints, Synopsys DC/ICC2/PT TCL flow scripts, and clean-room static verification:</p>
+      <div class="mini-list">
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/verilog-rtl-verifier" target="_blank" rel="noopener noreferrer">verilog-rtl-verifier</a></b>
+          <span>Static RTL error identifier (<code>RTL001</code>–<code>RTL011</code>), testbench checker (<code>TB001</code>–<code>TB005</code>), and 4-state simulator · 23/23 tests pass.</span>
+        </div>
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/RTL-to-GDSII-8bit-ALU" target="_blank" rel="noopener noreferrer">RTL-to-GDSII-8bit-ALU</a></b>
+          <span>17-opcode 8-bit synchronous ALU, 500 MHz SDC · 33 local README links valid; <code>rtl/*.v</code> static lint 0 errors, 2 warnings.</span>
+        </div>
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/rtl-uart-controller-verilog" target="_blank" rel="noopener noreferrer">rtl-uart-controller-verilog</a></b>
+          <span>Parameterized 115200 bps 8N1 UART IP (4 RTL modules, 100 MHz SDC) · 17 local links valid; <code>rtl/*.v</code> static lint 0 errors, 3 warnings.</span>
+        </div>
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/rtl-to-gdsii-full-adder-synopsys" target="_blank" rel="noopener noreferrer">rtl-to-gdsii-full-adder-synopsys</a></b>
+          <span>Clocked 4-bit Full Adder, 100 MHz SDC, Synopsys scripts · 23 local links valid; static lint 0 errors, 0 warnings.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="scene R" id="s-tooling">
+    <div class="panel rv">
+      <h2>Developer &amp; API Tooling</h2>
+      <div class="meta">Node.js v26.14.0 · TypeScript · Zero external runtime deps</div>
+      <p>Clean-room CLI utilities built without copying upstream code, proven locally via <code>node:test</code> and mutation tests:</p>
+      <div class="mini-list">
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/Jarves" target="_blank" rel="noopener noreferrer">Jarves</a></b>
+          <span>Workflow CLI (<code>doctor</code>, <code>audit</code>, <code>check-links</code>, <code>check-branch</code>, <code>verify</code>) · 12/12 tests pass.</span>
+        </div>
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/api-contract-shield" target="_blank" rel="noopener noreferrer">api-contract-shield</a></b>
+          <span>JSON Schema validator, breaking contract diff, constant-time HMAC-SHA256 webhook verifier &amp; HTTP runner · 10/10 tests pass.</span>
+        </div>
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/ci-flake-triage" target="_blank" rel="noopener noreferrer">ci-flake-triage</a></b>
+          <span>JUnit XML, TAP v13/14 &amp; JSON test parser, entropy flake scorer, and baseline/current CI diff gates · 8/8 tests pass.</span>
+        </div>
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/mqtt-frame-lab" target="_blank" rel="noopener noreferrer">mqtt-frame-lab</a></b>
+          <span>Binary MQTT v3.1.1/v5.0 <code>Uint8Array</code> packet codec, <code>$SYS/</code>-safe topic matcher &amp; telemetry rule evaluator · 16/16 tests pass.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="scene" id="s-web">
+    <div class="panel rv">
+      <h2>Interactive Web &amp; 3D Builds</h2>
+      <div class="meta">Next.js · Three.js · GSAP · Canvas 2D</div>
+      <div class="mini-list">
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/KTILP" target="_blank" rel="noopener noreferrer">KTILP</a></b>
+          <span>Next.js 16 + Three.js course platform showcasing 7 Udemy courses · 3/3 tests, <code>eslint</code> &amp; <code>tsc</code> exit 0.</span>
+        </div>
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/Cafesample" target="_blank" rel="noopener noreferrer">Cafesample</a></b>
+          <span>GSAP 3.12.5 + Sketchfab 3D cafe storefront with live roast HUD &amp; guest stepper · 4/4 tests pass.</span>
+        </div>
+        <div class="mini-item">
+          <b><a href="https://github.com/ameya1009/Buildersample" target="_blank" rel="noopener noreferrer">Buildersample</a></b>
+          <span>Static real estate walkthrough with Canvas 2D 80-particle system &amp; 6-room observer · 4/4 tests pass, 15 links valid.</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <a class="btn p" href="classic.html#projects">Open full 14-repo matrix &amp; evidence</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="scene R" id="s-path">
+    <div class="panel rv">
+      <h2>Where I've worked &amp; studied</h2>
+      <div class="role"><b>Software engineering intern, team lead</b><span>Infotact Solutions · Remote · Oct 2026 to now · NexusFlow &amp; ProxiSpeak</span></div>
+      <div class="role"><b>Founder and full-stack engineer</b><span>Docodo · Pune · Jun 2025 to now · 3-tier SaaS, Playwright/Supertest, WhatsApp webhooks</span></div>
+      <div class="role"><b>Software development intern</b><span>Translytics · Pune · Feb to Jun 2023 · React.js &amp; analytics components</span></div>
+      <div class="role"><b>B.E. Electronics &amp; Telecommunication Engineering</b><span>MMCOE, Savitribai Phule Pune University (SPPU) · Final Year</span></div>
+      <div class="role"><b>Certifications</b><span>HiveMQ MQTT Associate (Oct 2025) · Mastercard Cybersecurity (Mar 2025) · Cisco Cybersecurity (Apr 2023) · RTL to GDSII Synopsys EDA (Mar 2026) · JavaScript &amp; React.js A–Z (Jan 2024)</span></div>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="scene" id="s-skills">
+    <div class="panel rv bench">
+      <h2>What I work with</h2>
+      <h3>Languages</h3>
+      <p>TypeScript, JavaScript ES6+, Python, Java, C, C++, SQL, Verilog</p>
+      <h3>Test Automation &amp; CI/CD</h3>
+      <p>Playwright (E2E Web UI), Jest, Supertest, pytest, GitHub Actions, self-checking Verilog testbenches</p>
+      <h3>Backend, Web &amp; AI Tooling</h3>
+      <p>Node.js, Express, REST APIs, Webhooks, WebSockets (Socket.io), WebRTC, PostgreSQL, Prisma, MongoDB, Supabase, SQLite, React.js, Next.js, Gemini API, multi-provider LLM routing</p>
+      <h3>Hardware &amp; Languages Spoken</h3>
+      <p>ESP32, LoRa 433 MHz, MQTT, Synopsys DC / ICC2 / PrimeTime / VCS · English, Hindi, Marathi (fluent); Japanese, Kannada (basic)</p>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="scene hob" id="s-h1">
+    <figure class="film"><canvas id="h1c" aria-label="Animated badminton court rally"></canvas><video muted loop playsinline preload="none" hidden data-src="assets/badminton.mp4"></video><span class="tc">BADMINTON</span></figure>
+    <p class="cap rv"><b>Badminton</b>Off duty, I'm on a court.</p>
+  </section>
+
+  <!-- 11 -->
+  <section class="scene hob" id="s-h2">
+    <figure class="film"><canvas id="h2c" aria-label="Animated knight tour on chessboard"></canvas><video muted loop playsinline preload="none" hidden data-src="assets/chess.mp4"></video><span class="tc">CHESS</span></figure>
+    <p class="cap rv"><b>Chess</b>Thinking a few moves ahead, on and off the board.</p>
+  </section>
+
+  <!-- 12 -->
+  <section class="scene hob" id="s-h3">
+    <figure class="film"><canvas id="h3c" aria-label="Animated audio equalizer waves"></canvas><video muted loop playsinline preload="none" hidden data-src="assets/singing.mp4"></video><span class="tc">SINGING</span></figure>
+    <p class="cap rv"><b>Singing</b>The other signal I like to work with.</p>
+  </section>
+
+  <!-- 13 -->
+  <section class="scene hob" id="s-h4">
+    <figure class="film"><canvas id="h4c" aria-label="Animated swimming pool lanes"></canvas><video muted loop playsinline preload="none" hidden data-src="assets/swimming.mp4"></video><span class="tc">SWIMMING</span></figure>
+    <p class="cap rv"><b>Swimming</b>Laps to clear my head.</p>
+  </section>
+
+  <!-- 14 -->
+  <section class="scene contact" id="s-contact">
+    <div class="panel rv contact">
+      <h2>Say hello</h2>
+      <p>I'm looking for early-career software, test automation, and backend engineering roles. Email is the fastest way to reach me.</p>
+      <div class="links">
+        <a href="mailto:ameyakshirsagar02@gmail.com">ameyakshirsagar02@gmail.com</a>
+        <a href="tel:+919284310604">+91 9284310604</a>
+        <a href="https://www.linkedin.com/in/ameya-kshirsagar-1002" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a href="https://github.com/ameya1009" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://docodo.in" target="_blank" rel="noopener noreferrer">docodo.in</a>
+      </div>
+      <div class="btn-row" style="margin-top:16px">
+        <a class="btn p" href="classic.html">Classic view &amp; Printable CV</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Ameya Shailesh Kshirsagar · Pune, Maharashtra, India · <a href="classic.html">Classic view with interactive demos &amp; full printable CV</a>
+</footer>
+</body>
+</html>

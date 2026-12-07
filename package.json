@@ -1,0 +1,12 @@
+{
+  "name": "ameya-kshirsagar-site",
+  "version": "1.0.0",
+  "description": "Interactive PCB canvas showcase, Classic printable CV, and 14-project engineering portfolio for Ameya Shailesh Kshirsagar.",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/site.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
