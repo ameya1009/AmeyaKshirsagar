@@ -218,6 +218,13 @@ test("PcbCore math and telemetry helpers compute deterministic traces, zooms, an
   assert.deepEqual(PcbCore.sampleTracePoint(trace, 50), [50, 0]);
   assert.deepEqual(PcbCore.sampleTracePoint(trace, 150), [100, 50]);
 
+  const front = PcbCore.project3D({ x: 100, y: 0, z: -100 }, { x: 0, y: 0, z: -500, pitch: 0, yaw: 0 }, 800, 600, 400);
+  const back = PcbCore.project3D({ x: 100, y: 0, z: 100 }, { x: 0, y: 0, z: -500, pitch: 0, yaw: 0 }, 800, 600, 400);
+  assert.ok(front.scale > back.scale, "3D perspective projection must shrink deeper points");
+
+  const par = PcbCore.computeLayerParallax(-34, 0.5, -0.5, 1.0);
+  assert.ok(par.dx > 0 && par.dy < 0, "Sub-layer parallax must shift opposite pointer tilt");
+
   const targetMobile = PcbCore.computeCameraTarget([0, 1000], 800, 375);
   assert.equal(targetMobile.o, 0);
 });
@@ -229,6 +236,14 @@ test("Reels render all 7 project visualizers, 4 hobby sequences, and crossfade t
   assert.equal(Reels.getNextChapterId("swimming", 1), "badminton");
   assert.equal(Reels.getNextChapterId("badminton", -1), "swimming");
   assert.equal(Reels.formatTimecode(65.5), "00:01:05:12");
+
+  for (const angle of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+    const centerPt = Reels.projectScenePoint(0, 0, 0, 500, 230, 380, angle, 0.35, 70);
+    assert.ok(
+      Math.abs(centerPt.x - 250) < 1 && Math.abs(centerPt.y - 115) < 1,
+      `3D origin must remain centered at yaw=${angle}, got (${centerPt.x}, ${centerPt.y})`
+    );
+  }
 
   for (const reel of Reels.PROJECT_REELS) {
     const spy = createSpyCanvasContext();

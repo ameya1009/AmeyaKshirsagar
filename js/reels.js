@@ -20,6 +20,43 @@
     { id: "swimming", canvasId: "h4c", code: "SWIMMING · SCENE 11", caption: "Underwater focus and steady lap cadence to clear my head." }
   ];
 
+  // Octahedron / Prism 3D mesh for true perspective wireframe rendering
+  var WIRE_VERTICES = [
+    [0, -1, 0],
+    [1, 0, 0],
+    [0, 0, 1],
+    [-1, 0, 0],
+    [0, 0, -1],
+    [0, 1, 0]
+  ];
+  var WIRE_EDGES = [
+    [0, 1], [0, 2], [0, 3], [0, 4],
+    [5, 1], [5, 2], [5, 3], [5, 4],
+    [1, 2], [2, 3], [3, 4], [4, 1]
+  ];
+
+  function projectScenePoint(x, y, z, w, h, fov, yaw, pitch, radius) {
+    var r = radius || 1;
+    var px = x * r;
+    var py = y * r;
+    var pz = z * r;
+    if (Core && typeof Core.project3D === "function") {
+      return Core.project3D(
+        { x: px, y: py, z: pz },
+        { x: 0, y: 0, z: 0, pitch: pitch || 0, yaw: yaw || 0 },
+        w,
+        h,
+        fov || 420
+      );
+    }
+    var cosY = Math.cos(yaw || 0);
+    var sinY = Math.sin(yaw || 0);
+    var rx = px * cosY + pz * sinY;
+    var rz = -px * sinY + pz * cosY;
+    var s = (fov || 420) / Math.max(80, (fov || 420) + rz);
+    return { x: w / 2 + rx * s, y: h / 2 + py * s, scale: s, depth: rz };
+  }
+
   function getNextChapterId(currentId, direction) {
     var delta = direction < 0 ? -1 : 1;
     var idx = HOBBY_REELS.findIndex(function (item) {
@@ -43,7 +80,7 @@
 
   function drawScanOverlay(c, w, h, tag) {
     c.save();
-    c.fillStyle = "rgba(4,16,22,0.72)";
+    c.fillStyle = "rgba(4,16,22,0.78)";
     c.fillRect(0, 0, w, 24);
     c.fillStyle = "#4FD1E8";
     c.beginPath();
@@ -54,7 +91,7 @@
     c.textAlign = "left";
     c.textBaseline = "middle";
     c.fillText(tag, 24, 12.5);
-    c.strokeStyle = "rgba(227,190,107,0.16)";
+    c.strokeStyle = "rgba(227,190,107,0.14)";
     c.lineWidth = 1;
     for (var y = 32; y < h; y += 6) {
       c.beginPath();
@@ -70,7 +107,6 @@
     c.fillRect(0, 0, w, h);
 
     if (id === "docodo") {
-      // Three-stage booking -> Razorpay -> WhatsApp pulse
       var cols = [w * 0.2, w * 0.5, w * 0.8];
       var labels = ["BOOKING UI", "RAZORPAY HMAC", "WHATSAPP API"];
       c.strokeStyle = "rgba(227,190,107,0.45)";
@@ -157,7 +193,6 @@
       var tx = w * 0.68 + Math.sin(t * 0.8) * 16;
       var ty = h * 0.54 + Math.cos(t * 1.2) * 12;
 
-      // Acoustic rings around listener
       for (var r = 0; r < 3; r++) {
         var rad = ((t * 36 + r * 26) % 78) + 12;
         c.strokeStyle = "rgba(79,209,232," + (1 - rad / 95) * 0.65 + ")";
@@ -226,7 +261,7 @@
         var offset = (t * 30) % (stepW * 2);
         for (var x = 66; x < w - 10; x += stepW) {
           var idxBit = Math.floor((x + offset) / stepW);
-          var high = rowIdx === 0 ? idxBit % 2 === 0 : rowIdx === 1 ? x > 92 : ((idxBit + rowIdx * 3) % 3) > 0;
+          var high = rowIdx === 0 ? idxBit % 2 === 0 : rowIdx === 1 ? x > 92 : (idxBit + rowIdx * 3) % 3 > 0;
           var yVal = high ? baseY - 6 : baseY + 6;
           x === 66 ? c.moveTo(x, yVal) : c.lineTo(x, yVal);
           c.lineTo(Math.min(w - 10, x + stepW), yVal);
@@ -260,83 +295,118 @@
       return;
     }
 
-    // web3d
-    var cx2 = w / 2;
-    var cy2 = h * 0.56;
-    var rot = t * 0.9;
-    c.strokeStyle = "rgba(227,190,107,0.75)";
-    c.lineWidth = 1.5;
-    for (var ring = 0; ring < 3; ring++) {
-      c.save();
-      c.translate(cx2, cy2);
-      c.rotate(rot * (ring % 2 === 0 ? 1 : -0.7) + ring * 0.5);
-      var size = 34 + ring * 18;
-      c.strokeRect(-size, -size * 0.55, size * 2, size * 1.1);
-      c.restore();
-    }
-    c.fillStyle = "#4FD1E8";
-    for (var dot = 0; dot < 12; dot++) {
-      var a2 = rot + (dot * Math.PI * 2) / 12;
+    // web3d: True 3D perspective rotating octahedron + orbiting satellite nodes
+    var yaw = t * 0.9;
+    var pitch = Math.sin(t * 0.5) * 0.35 + 0.3;
+    var radMesh = Math.min(w, h) * 0.34;
+    var proj = WIRE_VERTICES.map(function (v) {
+      return projectScenePoint(v[0], v[1], v[2], w, h + 24, 380, yaw, pitch, radMesh);
+    });
+
+    WIRE_EDGES.forEach(function (edge) {
+      var a = proj[edge[0]];
+      var b = proj[edge[1]];
+      var avgDepth = (a.depth + b.depth) / 2;
+      var alpha = avgDepth < 0 ? 0.9 : 0.38;
+      c.strokeStyle = avgDepth < 0 ? "rgba(79,209,232," + alpha + ")" : "rgba(227,190,107," + alpha + ")";
+      c.lineWidth = avgDepth < 0 ? 2 : 1.2;
       c.beginPath();
-      c.arc(cx2 + Math.cos(a2) * 76, cy2 + Math.sin(a2) * 30, 2.5, 0, Math.PI * 2);
+      c.moveTo(a.x, a.y);
+      c.lineTo(b.x, b.y);
+      c.stroke();
+    });
+
+    proj.forEach(function (pt) {
+      c.fillStyle = pt.depth < 0 ? "#4FD1E8" : "#E3BE6B";
+      c.beginPath();
+      c.arc(pt.x, pt.y, Math.max(2, 3.8 * pt.scale), 0, Math.PI * 2);
+      c.fill();
+    });
+
+    for (var sat = 0; sat < 10; sat++) {
+      var angSat = t * 1.1 + (sat * Math.PI * 2) / 10;
+      var sp3 = projectScenePoint(Math.cos(angSat) * 1.45, Math.sin(angSat * 2) * 0.25, Math.sin(angSat) * 1.45, w, h + 24, 380, yaw * 0.3, pitch, radMesh);
+      c.fillStyle = "rgba(227,190,107,0.8)";
+      c.beginPath();
+      c.arc(sp3.x, sp3.y, 2.6 * sp3.scale, 0, Math.PI * 2);
       c.fill();
     }
-    drawScanOverlay(c, w, h, "WEB & 3D · KTILP · CAFE · BUILDER");
+    drawScanOverlay(c, w, h, "WEB & 3D · PERSPECTIVE POLYMESH + ORBIT");
   }
 
   function renderHobbyFrame(id, c, w, h, t) {
     if (id === "badminton") {
+      // 3D perspective arena court with volumetric floodlights & foreshortened net
       var g = c.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#0b3d35");
-      g.addColorStop(1, "#031a1a");
+      g.addColorStop(0, "#05191c");
+      g.addColorStop(0.32, "#093a32");
+      g.addColorStop(1, "#021414");
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
 
-      // Stadium spotlight beams
       for (var s = 0; s < 3; s++) {
-        var bx = w * (0.2 + s * 0.3);
-        var sg = c.createLinearGradient(bx, 0, bx, h * 0.8);
-        sg.addColorStop(0, "rgba(227,190,107,0.16)");
+        var bx = w * (0.22 + s * 0.28);
+        var sg = c.createLinearGradient(bx, 0, bx, h * 0.9);
+        sg.addColorStop(0, "rgba(227,190,107,0.22)");
         sg.addColorStop(1, "rgba(227,190,107,0)");
         c.fillStyle = sg;
         c.beginPath();
-        c.moveTo(bx - 30, 0);
-        c.lineTo(bx + 30, 0);
-        c.lineTo(bx + 120, h);
-        c.lineTo(bx - 120, h);
+        c.moveTo(bx - 18, 0);
+        c.lineTo(bx + 18, 0);
+        c.lineTo(bx + 140, h);
+        c.lineTo(bx - 140, h);
         c.closePath();
         c.fill();
       }
 
-      c.strokeStyle = "rgba(255,255,255,0.42)";
-      c.lineWidth = 2;
-      c.strokeRect(w * 0.08, h * 0.14, w * 0.84, h * 0.74);
+      // 3D perspective court trapezoid floor
+      var topY = h * 0.34;
+      var botY = h * 0.88;
+      c.fillStyle = "rgba(10, 74, 62, 0.72)";
       c.beginPath();
-      c.moveTo(w * 0.5, h * 0.14);
-      c.lineTo(w * 0.5, h * 0.88);
-      c.moveTo(w * 0.08, h * 0.5);
-      c.lineTo(w * 0.92, h * 0.5);
+      c.moveTo(w * 0.26, topY);
+      c.lineTo(w * 0.74, topY);
+      c.lineTo(w * 0.94, botY);
+      c.lineTo(w * 0.06, botY);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(232,241,242,0.55)";
+      c.lineWidth = 2;
       c.stroke();
 
-      c.fillStyle = "rgba(255,255,255,0.65)";
-      c.fillRect(w * 0.5 - 3, h * 0.25, 6, h * 0.52);
+      // Perspective center service line & 3D net post
+      var netY = h * 0.56;
+      c.beginPath();
+      c.moveTo(w * 0.5, topY);
+      c.lineTo(w * 0.5, botY);
+      c.moveTo(w * 0.19, netY);
+      c.lineTo(w * 0.81, netY);
+      c.stroke();
+
+      c.fillStyle = "rgba(255,255,255,0.24)";
+      c.fillRect(w * 0.19, netY - h * 0.16, w * 0.62, h * 0.16);
+      c.strokeStyle = "#E3BE6B";
+      c.beginPath();
+      c.moveTo(w * 0.19, netY - h * 0.16);
+      c.lineTo(w * 0.81, netY - h * 0.16);
+      c.stroke();
 
       var P = 0.95;
       var ph = Math.floor(t / P);
       var f = (t % P) / P;
-      var L = w * 0.16;
-      var Rr = w * 0.84;
+      var L = w * 0.18;
+      var Rr = w * 0.82;
       var a = ph % 2 ? Rr : L;
       var b = ph % 2 ? L : Rr;
-      var by = h * 0.76;
-      var arcH = h * 0.62;
+      var by = h * 0.72;
+      var arcH = h * 0.52;
       function sp(u) {
         return [a + (b - a) * u, by - 4 * arcH * u * (1 - u)];
       }
       for (var i = 14; i > 0; i--) {
         var u = Math.max(0, f - i * 0.022);
         var tp = sp(u);
-        c.fillStyle = "rgba(79,209,232," + (0.04 + (0.04 * (14 - i)) / 14) + ")";
+        c.fillStyle = "rgba(79,209,232," + (0.04 + (0.045 * (14 - i)) / 14) + ")";
         c.beginPath();
         c.arc(tp[0], tp[1], 5, 0, 6.3);
         c.fill();
@@ -362,12 +432,12 @@
       [[L, ph % 2 ? 0 : 1], [Rr, ph % 2 ? 1 : 0]].forEach(function (r) {
         var sw = r[1] ? Math.max(0, 1 - f * 6) * -1.1 : 0;
         c.save();
-        c.translate(r[0], by + 14);
+        c.translate(r[0], by + 12);
         c.rotate((r[0] < w / 2 ? -0.5 : 0.5) + sw * (r[0] < w / 2 ? 1 : -1));
         c.strokeStyle = "#E3BE6B";
         c.lineWidth = 3;
         c.beginPath();
-        c.ellipse(0, -46, 18, 26, 0, 0, 6.3);
+        c.ellipse(0, -44, 18, 24, 0, 0, 6.3);
         c.stroke();
         c.beginPath();
         c.moveTo(0, -20);
@@ -379,53 +449,94 @@
     }
 
     if (id === "chess") {
-      c.fillStyle = "#0c1216";
+      // 3D perspective chessboard receding into depth under moody key spotlight
+      var gC = c.createRadialGradient(w / 2, h * 0.25, 10, w / 2, h * 0.55, w * 0.55);
+      gC.addColorStop(0, "#1d2730");
+      gC.addColorStop(1, "#05090c");
+      c.fillStyle = gC;
       c.fillRect(0, 0, w, h);
-      var s = Math.min(h * 0.86, w * 0.52);
-      var sq = s / 8;
-      var x0 = (w - s) / 2;
-      var y0 = (h - s) / 2;
-      for (var r = 0; r < 8; r++) {
-        for (var q2 = 0; q2 < 8; q2++) {
-          c.fillStyle = (r + q2) % 2 ? "#4b3826" : "#d4c098";
-          c.fillRect(x0 + q2 * sq, y0 + r * sq, sq, sq);
+
+      var yTop = h * 0.18;
+      var yBot = h * 0.88;
+      var topHalf = Math.min(w * 0.22, h * 0.45);
+      var botHalf = Math.min(w * 0.36, h * 0.72);
+      function boardPt(col, row) {
+        var ty = row / 8;
+        var yP = yTop + (yBot - yTop) * Math.pow(ty, 1.15);
+        var halfW = topHalf + (botHalf - topHalf) * ty;
+        var xP = w / 2 + ((col - 4) / 4) * halfW;
+        return [xP, yP];
+      }
+
+      var path = [[1, 0], [2, 2], [4, 3], [6, 4], [5, 6], [3, 5], [1, 4], [0, 2]];
+      var ph = Math.floor(t / 1.1) % path.length;
+      var f2 = (t % 1.1) / 1.1;
+
+      for (var r2 = 0; r2 < 8; r2++) {
+        for (var col2 = 0; col2 < 8; col2++) {
+          var p00 = boardPt(col2, r2);
+          var p10 = boardPt(col2 + 1, r2);
+          var p11 = boardPt(col2 + 1, r2 + 1);
+          var p01 = boardPt(col2, r2 + 1);
+          c.fillStyle = (r2 + col2) % 2 ? "#4a3623" : "#d8c39b";
+          c.beginPath();
+          c.moveTo(p00[0], p00[1]);
+          c.lineTo(p10[0], p10[1]);
+          c.lineTo(p11[0], p11[1]);
+          c.lineTo(p01[0], p01[1]);
+          c.closePath();
+          c.fill();
+
+          var onPath = path.some(function (sqPt, idx) {
+            return sqPt[0] === col2 && sqPt[1] === r2 && idx === ph;
+          });
+          if (onPath) {
+            c.fillStyle = "rgba(79,209,232,0.52)";
+            c.fill();
+          }
         }
       }
-      var path = [[1, 0], [2, 2], [4, 3], [6, 4], [5, 6], [3, 5], [1, 4], [0, 2]];
-      var n = path.length;
-      var ph = Math.floor(t / 1.1) % n;
-      var f = (t % 1.1) / 1.1;
+
       var a = path[ph];
-      var b = path[(ph + 1) % n];
-      for (var i = 0; i < n; i++) {
-        var pp = path[i];
-        c.fillStyle = "rgba(79,209,232," + (i === ph ? 0.55 : 0.16) + ")";
-        c.fillRect(x0 + pp[0] * sq, y0 + pp[1] * sq, sq, sq);
-      }
-      c.font = Math.round(sq * 0.8) + 'px "Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",serif';
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillStyle = "rgba(18,18,18,.9)";
-      [["♜", 0, 7], ["♚", 4, 7], ["♛", 3, 7], ["♟", 2, 6], ["♟", 5, 6], ["♝", 2, 7], ["♟", 6, 5]].forEach(function (o) {
-        c.fillText(o[0], x0 + (o[1] + 0.5) * sq, y0 + (o[2] + 0.55) * sq);
-      });
-      var x = a[0] + (b[0] - a[0]) * f;
-      var y = a[1] + (b[1] - a[1]) * f - Math.sin(Math.PI * f) * 0.9;
+      var b = path[(ph + 1) % path.length];
+      var kc = a[0] + (b[0] - a[0]) * f2;
+      var kr = a[1] + (b[1] - a[1]) * f2;
+      var kGround = boardPt(kc + 0.5, kr + 0.5);
+      var lift = Math.sin(Math.PI * f2) * h * 0.14;
+
+      // Ground contact shadow + floating 3D Knight
+      c.fillStyle = "rgba(0,0,0,0.45)";
+      c.beginPath();
+      c.ellipse(kGround[0], kGround[1] + 4, 16 - lift * 0.12, 7, 0, 0, Math.PI * 2);
+      c.fill();
+
       c.fillStyle = "#fff";
       c.shadowColor = "#4FD1E8";
-      c.shadowBlur = 14;
-      c.font = Math.round(sq * 1.1) + 'px "Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",serif';
-      c.fillText("♞", x0 + (x + 0.5) * sq, y0 + (y + 0.55) * sq);
+      c.shadowBlur = 16;
+      c.font = Math.round(h * 0.13) + 'px "Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",serif';
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("♞", kGround[0], kGround[1] - lift);
       c.shadowBlur = 0;
       return;
     }
 
     if (id === "singing") {
-      var g = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.6);
-      g.addColorStop(0, "#2b1646");
-      g.addColorStop(1, "#06060f");
-      c.fillStyle = g;
+      var gS = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.6);
+      gS.addColorStop(0, "#2f174d");
+      gS.addColorStop(1, "#06060f");
+      c.fillStyle = gS;
       c.fillRect(0, 0, w, h);
+
+      // Golden vocal mic glow silhouette
+      c.strokeStyle = "rgba(227,190,107,0.45)";
+      c.lineWidth = 2;
+      c.strokeRect(w / 2 - 14, h * 0.28, 28, 42);
+      c.beginPath();
+      c.moveTo(w / 2, h * 0.28 + 42);
+      c.lineTo(w / 2, h * 0.72);
+      c.stroke();
+
       for (var k = 0; k < 3; k++) {
         var u = (t * 0.45 + k / 3) % 1;
         c.strokeStyle = "rgba(227,190,107," + (1 - u) * 0.55 + ")";
@@ -449,21 +560,32 @@
       return;
     }
 
-    // swimming
+    // swimming: 3D converging pool perspective + underwater light caustics
     var gs = c.createLinearGradient(0, 0, 0, h);
-    gs.addColorStop(0, "#0a4d72");
-    gs.addColorStop(1, "#03203a");
+    gs.addColorStop(0, "#0b5c87");
+    gs.addColorStop(1, "#021b33");
     c.fillStyle = gs;
     c.fillRect(0, 0, w, h);
+
+    // Perspective converging lane ropes toward far wall (horizon y = 0.22 * h)
+    c.strokeStyle = "rgba(227,190,107,0.4)";
+    c.lineWidth = 2;
+    [-0.22, 0, 0.22].forEach(function (laneOffset) {
+      c.beginPath();
+      c.moveTo(w * (0.5 + laneOffset * 0.45), h * 0.14);
+      c.lineTo(w * (0.5 + laneOffset * 1.45), h * 0.94);
+      c.stroke();
+    });
+
     for (var l = 0; l < 3; l++) {
-      var y2 = h * (0.25 + l * 0.25);
-      c.fillStyle = "rgba(255,255,255,.35)";
+      var y2 = h * (0.28 + l * 0.24);
+      c.fillStyle = "rgba(255,255,255,.32)";
       for (var lx2 = 0; lx2 < w; lx2 += 18) {
-        c.fillRect(lx2, y2 - h * 0.13, 8, 3);
+        c.fillRect(lx2, y2 - h * 0.11, 8, 3);
       }
       var sx = ((t * (110 + l * 24) + l * 200) % (w + 200)) - 100;
       for (var i2 = 10; i2 > 0; i2--) {
-        c.fillStyle = "rgba(79,209,232," + 0.015 * (10 - i2) + ")";
+        c.fillStyle = "rgba(79,209,232," + 0.018 * (10 - i2) + ")";
         c.beginPath();
         c.arc(sx - i2 * 14, y2 + Math.sin(t * 6 + i2) * 3, 9 + i2, 0, 6.3);
         c.fill();
@@ -488,11 +610,11 @@
       c.stroke();
     }
     for (var k2 = 0; k2 < 7; k2++) {
-      c.strokeStyle = "rgba(255,255,255," + (0.08 + k2 * 0.015) + ")";
+      c.strokeStyle = "rgba(255,255,255," + (0.09 + k2 * 0.015) + ")";
       c.lineWidth = 2;
       c.beginPath();
       for (var wx = 0; wx <= w; wx += 10) {
-        var yy = h * (0.12 + k2 * 0.13) + Math.sin(wx * 0.02 + t * 2 + k2) * 7;
+        var yy = h * (0.14 + k2 * 0.12) + Math.sin(wx * 0.02 + t * 2 + k2) * 7;
         wx ? c.lineTo(wx, yy) : c.moveTo(wx, yy);
       }
       c.stroke();
@@ -503,7 +625,7 @@
     var strength = Core ? Core.computeTransitionBlend(progress) : Math.sin(progress * Math.PI);
     if (strength <= 0.01) return;
     c.save();
-    c.fillStyle = "rgba(6, 34, 43, " + (strength * 0.85).toFixed(3) + ")";
+    c.fillStyle = "rgba(5, 28, 36, " + (strength * 0.85).toFixed(3) + ")";
     c.fillRect(0, 0, w, h);
     var bandW = Math.max(12, w * 0.08);
     var sweepX = progress * (w + bandW) - bandW;
@@ -685,7 +807,8 @@
       requestAnimationFrame(deckLoop);
     }
 
-    document.querySelectorAll(".film video").forEach(function (v) {
+    // Upgrade to optional real MP4 footage ONLY when explicitly enabled via data-video-enabled="true"
+    document.querySelectorAll('.film video[data-video-enabled="true"]').forEach(function (v) {
       var s = v.getAttribute("data-src");
       if (!s || location.protocol === "file:") return;
       fetch(s, { method: "HEAD" })
@@ -706,6 +829,9 @@
   var api = {
     PROJECT_REELS: PROJECT_REELS,
     HOBBY_REELS: HOBBY_REELS,
+    WIRE_VERTICES: WIRE_VERTICES,
+    WIRE_EDGES: WIRE_EDGES,
+    projectScenePoint: projectScenePoint,
     getNextChapterId: getNextChapterId,
     formatTimecode: formatTimecode,
     renderProjectFrame: renderProjectFrame,

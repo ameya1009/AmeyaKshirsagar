@@ -15,9 +15,18 @@
     var pn = Math.round(s / 34);
     var CH = "#E3BE6B";
 
+    // 3D drop shadow & chamfered epoxy package thickness
+    c.fillStyle = "rgba(0, 6, 10, 0.65)";
+    c.fillRect(x - h + 18, y - h + 22, s, s);
+
     c.fillStyle = "#081217";
     c.fillRect(x - h, y - h, s, s);
-    c.strokeStyle = "rgba(227,190,107,.6)";
+
+    // Metallic bevel highlight + etched inner frame
+    c.strokeStyle = "rgba(79, 209, 232, 0.25)";
+    c.lineWidth = 4;
+    c.strokeRect(x - h + 4, y - h + 4, s - 8, s - 8);
+    c.strokeStyle = "rgba(227,190,107,.65)";
     c.lineWidth = 3;
     c.strokeRect(x - h + 14, y - h + 14, s - 28, s - 28);
 
@@ -39,8 +48,8 @@
     c.textAlign = "center";
     c.fillText(label, x, y + s / 34);
 
-    if (z > 1.35) {
-      c.strokeStyle = "rgba(79,209,232,.24)";
+    if (z > 1.25) {
+      c.strokeStyle = "rgba(79,209,232,.26)";
       c.lineWidth = 2;
       for (var g = -h + 90; g < h - 90; g += 36) {
         c.beginPath();
@@ -56,7 +65,6 @@
   }
 
   function drawBoardChrome(c, WW, WH) {
-    // Chamfered PCB outline & gold ENIG edge fingers at bottom header
     c.strokeStyle = "rgba(227,190,107,.45)";
     c.lineWidth = 10;
     c.strokeRect(60, 60, WW - 120, WH - 120);
@@ -66,7 +74,6 @@
       c.fillRect(fx, WH - 150, 22, 84);
     }
 
-    // Silkscreen fiducials
     [[180, 180, "FID1 · REV 4K"], [WW - 180, 180, "FID2 · AMEYA.PCB"]].forEach(function (fid) {
       c.strokeStyle = "#E3BE6B";
       c.lineWidth = 3;
@@ -96,6 +103,18 @@
     var W = 0;
     var H = 0;
     var dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 2);
+    var ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    if (!reduce) {
+      addEventListener(
+        "mousemove",
+        function (e) {
+          ptr.tx = (e.clientX / Math.max(1, W) - 0.5) * 2;
+          ptr.ty = (e.clientY / Math.max(1, H) - 0.5) * 2;
+        },
+        { passive: true }
+      );
+    }
 
     var h = $("h1");
     if (h) {
@@ -131,7 +150,6 @@
       io.observe(n);
     });
 
-    // Toggle optional live iframe preview in Docodo card cleanly without blocking initial load
     var toggleIframeBtn = $("toggle-docodo-live");
     var docodoWrap = $("docodo-iframe-wrap");
     var docodoIframe = $("docodo-iframe");
@@ -153,7 +171,6 @@
       });
     }
 
-    // Seeded multi-layer PCB generation
     var R = Core.createSeededRng(11);
     var WW = Core.BOARD_WIDTH;
     var WH = Core.BOARD_HEIGHT;
@@ -251,6 +268,8 @@
       ["x", "y", "z", "r", "o"].forEach(function (prop) {
         cam[prop] += (tg[prop] - cam[prop]) * k;
       });
+      ptr.x += (ptr.tx - ptr.x) * 0.08;
+      ptr.y += (ptr.ty - ptr.y) * 0.08;
 
       var telem = Core.computeZoomTelemetry(tg.index, tg.progress);
       if (hudMag) hudMag.textContent = telem.magText;
@@ -278,8 +297,11 @@
       c.lineCap = "round";
       c.lineJoin = "round";
 
-      // Inner ground-plane & copper parallax traces
-      c.strokeStyle = "rgba(18, 92, 108, 0.22)";
+      // Inner copper layer with true 3D depth parallax relative to camera/mouse
+      var subParallax = Core.computeLayerParallax(-34, ptr.x + cam.o, ptr.y, z);
+      c.save();
+      c.translate(subParallax.dx, subParallax.dy);
+      c.strokeStyle = "rgba(18, 92, 108, 0.25)";
       c.lineWidth = 4;
       innerTraces.forEach(function (it) {
         c.beginPath();
@@ -288,6 +310,7 @@
         c.lineTo(it[2][0], it[2][1]);
         c.stroke();
       });
+      c.restore();
 
       if (z > 0.65) {
         c.strokeStyle = "rgba(79,209,232,.06)";
@@ -358,6 +381,8 @@
           if (Math.abs(o.x - cam.x) > vr || Math.abs(o.y - cam.y) > vr) return;
           var w2 = o.v ? 24 * o.s : 50 * o.s;
           var h2 = o.v ? 50 * o.s : 24 * o.s;
+          c.fillStyle = "rgba(0,0,0,0.45)";
+          c.fillRect(o.x - w2 / 2 + 5, o.y - h2 / 2 + 6, w2, h2);
           c.fillStyle = "#14181b";
           c.fillRect(o.x - w2 / 2, o.y - h2 / 2, w2, h2);
           c.fillStyle = CH;
@@ -374,6 +399,8 @@
           if (Math.abs(o.x - cam.x) > vr + o.s || Math.abs(o.y - cam.y) > vr + o.s) return;
           var s2 = o.s;
           var h3 = s2 / 2;
+          c.fillStyle = "rgba(0,0,0,0.5)";
+          c.fillRect(o.x - h3 + 10, o.y - h3 + 12, s2, s2);
           c.fillStyle = "#0a1013";
           c.fillRect(o.x - h3, o.y - h3, s2, s2);
           c.fillStyle = CH;
@@ -399,6 +426,7 @@
         }
       });
 
+      // Multi-metal silicon wafer metallization detail + clock wavefronts at deep magnification
       if (z > 1.75) {
         var cx = 1600;
         var cy = 5420;
@@ -406,9 +434,14 @@
         c.save();
         for (var r = 0; r < rows; r++) {
           for (var col = 0; col < 26; col++) {
-            var on = Math.sin(T * 1.6 + r * 0.7 + col * 1.3) > 0.55;
-            c.fillStyle = on ? "rgba(79,209,232,.55)" : "rgba(227,190,107,.12)";
-            c.fillRect(cx - 480 + col * 37, cy - 440 + r * 72, 28, 46);
+            var pulsePhase = Math.sin(T * 1.8 + r * 0.7 + col * 1.3);
+            var cellX = cx - 480 + col * 37;
+            var cellY = cy - 440 + r * 72;
+            c.fillStyle = pulsePhase > 0.55 ? "rgba(79,209,232,.52)" : "rgba(227,190,107,.12)";
+            c.fillRect(cellX, cellY, 28, 46);
+            c.strokeStyle = "rgba(227,190,107,.3)";
+            c.lineWidth = 1;
+            c.strokeRect(cellX + 3, cellY + 4, 22, 16);
           }
         }
         c.restore();

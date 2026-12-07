@@ -29,6 +29,58 @@
     return Math.sin(p * Math.PI);
   }
 
+  /**
+   * Projects a 3D world point {x, y, z} into 2D screen coordinates {x, y, scale, depth}
+   * using perspective foreshortening and dual-axis rotation (pitch/yaw).
+   */
+  function project3D(point, camera, viewportW, viewportH, fov) {
+    var focal = Number(fov) > 0 ? Number(fov) : 720;
+    var pitch = (camera && camera.pitch) || 0;
+    var yaw = (camera && camera.yaw) || 0;
+
+    var dx = point.x - ((camera && camera.x) || 0);
+    var dy = point.y - ((camera && camera.y) || 0);
+    var dz = point.z - ((camera && camera.z) || 0);
+
+    // Yaw rotation around Y axis
+    var cosY = Math.cos(yaw);
+    var sinY = Math.sin(yaw);
+    var rx = dx * cosY + dz * sinY;
+    var rz1 = -dx * sinY + dz * cosY;
+
+    // Pitch rotation around X axis
+    var cosP = Math.cos(pitch);
+    var sinP = Math.sin(pitch);
+    var ry = dy * cosP - rz1 * sinP;
+    var rz = dy * sinP + rz1 * cosP;
+
+    var denom = focal + rz;
+    var safeDenom = denom > 40 ? denom : 40;
+    var scale = focal / safeDenom;
+
+    return {
+      x: viewportW / 2 + rx * scale,
+      y: viewportH / 2 + ry * scale,
+      scale: scale,
+      depth: rz
+    };
+  }
+
+  /**
+   * Computes layered 3D parallax offset for sub-board copper planes (wz != 0)
+   * relative to the current camera look-angle and optical magnification.
+   */
+  function computeLayerParallax(layerZ, tiltX, tiltY, zoom) {
+    var zVal = Number(layerZ) || 0;
+    var tx = Math.max(-1, Math.min(1, Number(tiltX) || 0));
+    var ty = Math.max(-1, Math.min(1, Number(tiltY) || 0));
+    var zClamp = Math.max(0.4, Number(zoom) || 1);
+    return {
+      dx: -zVal * tx * (1.2 / Math.sqrt(zClamp)),
+      dy: -zVal * ty * (1.2 / Math.sqrt(zClamp))
+    };
+  }
+
   function prepareTrace(trace) {
     if (!trace || !Array.isArray(trace.p) || trace.p.length === 0) {
       throw new Error("Trace must contain at least one point.");
@@ -107,21 +159,21 @@
   }
 
   var DEFAULT_KEYFRAMES = [
-    { x: 1600, y: 800, z: 0.42, r: 0, o: 0 },     // 0. s-hero
-    { x: 780, y: 1380, z: 1.32, r: -2, o: 0.2 },  // 1. s-docodo
-    { x: 2420, y: 1850, z: 1.38, r: 2, o: -0.2 }, // 2. s-nexus
-    { x: 800, y: 2350, z: 1.35, r: -1.5, o: 0.2 },// 3. s-proxi
-    { x: 2400, y: 2850, z: 1.4, r: 1.5, o: -0.2}, // 4. s-lora
-    { x: 820, y: 3350, z: 1.75, r: -1, o: 0.2 },  // 5. s-alu (RTL Silicon Macro)
-    { x: 2380, y: 3850, z: 1.65, r: 1.2, o: -0.2},// 6. s-tooling (CLI & Backend Tooling)
-    { x: 860, y: 4320, z: 1.35, r: -0.8, o: 0.2}, // 7. s-web (Web & 3D)
-    { x: 1920, y: 4680, z: 1.0, r: 0, o: -0.18},  // 8. s-path (Experience & Education)
-    { x: 1280, y: 4980, z: 0.95, r: 0, o: 0.18},  // 9. s-skills
-    { x: 1600, y: 5420, z: 2.5, r: 0, o: 0 },     // 10. s-h1 (Badminton)
-    { x: 1560, y: 5420, z: 3.3, r: 2, o: 0 },     // 11. s-h2 (Chess)
-    { x: 1640, y: 5420, z: 4.1, r: -2, o: 0 },    // 12. s-h3 (Singing)
-    { x: 1600, y: 5420, z: 5.1, r: 0, o: 0 },     // 13. s-h4 (Swimming)
-    { x: 1600, y: 6120, z: 0.68, r: 0, o: 0.15 }  // 14. s-contact
+    { x: 1600, y: 800, z: 0.44, r: 0, o: 0 },     // 0. s-hero
+    { x: 780, y: 1380, z: 1.32, r: -2, o: 0.24 }, // 1. s-docodo
+    { x: 2420, y: 1850, z: 1.38, r: 2, o: -0.24}, // 2. s-nexus
+    { x: 800, y: 2350, z: 1.35, r: -1.5, o: 0.24},// 3. s-proxi
+    { x: 2400, y: 2850, z: 1.4, r: 1.5, o: -0.24},// 4. s-lora
+    { x: 820, y: 3350, z: 1.75, r: -1, o: 0.25 }, // 5. s-alu
+    { x: 2380, y: 3850, z: 1.65, r: 1.2, o: -0.25},// 6. s-tooling
+    { x: 860, y: 4320, z: 1.35, r: -0.8, o: 0.25},// 7. s-web
+    { x: 1920, y: 4680, z: 1.0, r: 0, o: -0.22},  // 8. s-path
+    { x: 1280, y: 4980, z: 0.95, r: 0, o: 0.22},  // 9. s-skills
+    { x: 1600, y: 5420, z: 2.5, r: 0, o: 0 },     // 10. s-h1
+    { x: 1560, y: 5420, z: 3.3, r: 2, o: 0 },     // 11. s-h2
+    { x: 1640, y: 5420, z: 4.1, r: -2, o: 0 },    // 12. s-h3
+    { x: 1600, y: 5420, z: 5.1, r: 0, o: 0 },     // 13. s-h4
+    { x: 1600, y: 6120, z: 0.68, r: 0, o: 0.16 }  // 14. s-contact
   ];
 
   var DEFAULT_CHIPS = [
@@ -212,6 +264,8 @@
     smoothstep: smoothstep,
     clampMotionSpeed: clampMotionSpeed,
     computeTransitionBlend: computeTransitionBlend,
+    project3D: project3D,
+    computeLayerParallax: computeLayerParallax,
     prepareTrace: prepareTrace,
     sampleTracePoint: sampleTracePoint,
     chamferPath: chamferPath,

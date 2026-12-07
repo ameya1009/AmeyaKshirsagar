@@ -89,12 +89,16 @@ header {
   right: 0;
   z-index: 20;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   padding: 14px max(18px, 4vw);
   font: 700 0.92rem var(--d);
-  background: linear-gradient(rgba(3, 14, 19, 0.92), transparent);
+  background: rgba(3, 14, 19, 0.88);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(227, 190, 107, 0.16);
 }
 
 header nav {
@@ -169,7 +173,8 @@ main {
   min-height: 100svh;
   display: flex;
   align-items: center;
-  padding: 92px max(22px, 5vw) 60px;
+  padding: 96px max(22px, 5vw) 60px;
+  scroll-margin-top: 86px;
 }
 
 .scene.R {
@@ -500,13 +505,15 @@ main {
 
 .film .tc {
   position: absolute;
-  left: 14px;
-  bottom: 10px;
+  left: 10px;
+  bottom: 8px;
   z-index: 2;
-  font: 700 0.78rem var(--d);
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(4, 16, 22, 0.78);
+  font: 700 0.72rem var(--d);
   letter-spacing: 0.04em;
   color: #fff;
-  text-shadow: 0 1px 6px #000;
 }
 
 .film .tc::before {
@@ -561,8 +568,8 @@ footer {
 }
 
 @media (max-width: 900px) {
-  .cinema-hud,
-  .chapter-rail {
+  .chapter-rail,
+  .hud-scene-item {
     display: none;
   }
 }
