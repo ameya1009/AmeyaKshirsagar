@@ -1,14 +1,16 @@
-# Ameya Kshirsagar — Engineering Portfolio & CV
+# Ameya Kshirsagar — 4K PCB Cinema Portfolio & Printable CV
 
-Interactive PCB-canvas scroll showcase (`index.html`) paired with a printable Classic CV and 14-repository verification explorer (`classic.html`), designed with zero runtime npm dependencies and no build step (`file://` and static hosting ready).
+Interactive multi-layer PCB-canvas scroll showcase (`index.html`) paired with a printable Classic CV and 14-repository verification explorer (`classic.html`), designed with zero runtime npm dependencies and no build step (`file://` and static hosting ready).
 
 ## Features
 
-- **Interactive PCB Board Showcase ([index.html](./index.html), [js/pcb-core.js](./js/pcb-core.js), [js/pcb-app.js](./js/pcb-app.js)):**
-  - Seeded copper/cyan Canvas 2D printed-circuit board (`3200 x 6600`) with signal pulses, chamfered bus routing, and `15` camera keyframes synchronized with scroll scenes (`#s-hero` through `#s-contact`).
-  - Covers `Docodo` (with live `docodo.in` embed window), `NexusFlow`, `ProxiSpeak`, `Off-grid LoRa alerts` (`NLPC-2026`), Hardware & RTL Verification (`verilog-rtl-verifier`, `RTL-to-GDSII-8bit-ALU`, `rtl-uart-controller-verilog`, `rtl-to-gdsii-full-adder-synopsys`), Developer & API Tooling (`Jarves`, `api-contract-shield`, `ci-flake-triage`, `mqtt-frame-lab`), Interactive Web & 3D (`KTILP`, `Cafesample`, `Buildersample`), Experience, Skills, Education, Certifications, Contact, and 4 Canvas 2D off-duty vignettes (`Badminton`, `Chess`, `Singing`, `Swimming`) with `prefers-reduced-motion` support.
+- **4K Multi-Layer PCB Showcase ([index.html](./index.html), [js/pcb-core.js](./js/pcb-core.js), [js/reels.js](./js/reels.js), [js/pcb-app.js](./js/pcb-app.js)):**
+  - Deep-zoom Canvas 2D printed-circuit board (`3200 x 6600`) with inner ground-plane parallax traces, top chamfered copper routing, ENIG gold edge connectors, fiducial crosshairs (`FID1`, `FID2`), IC packages, and silicon die macro cell zooms (`0.4x` -> `54.0x`).
+  - Live Cinema Telemetry HUD (`● 4K PCB | <mag> | <layer> | <scene>`) and interactive right-edge 15-chapter scrubber rail.
+  - **7 Live Animated Project Visual Reels** embedded directly inside project panels (`docodo`, `nexusflow`, `proxispeak`, `lora`, `silicon`, `tooling`, `web3d`) plus an optional on-demand live embed toggle for `docodo.in`.
+  - **4 Off-Duty Cinema Reels & Transition Deck (`#hobby-deck`):** `Badminton`, `Chess`, `Singing`, and `Swimming` rendered in `2.39:1` widescreen Canvas 2D with interactive chapter switching, optical cyan/solder-mask scan transitions, timecode telemetry, play/pause controls, `prefers-reduced-motion` support, and optional `assets/*.mp4` replacement over HTTP(S).
 - **Classic View & Printable CV ([classic.html](./classic.html), [css/classic.css](./css/classic.css), [js/classic.js](./js/classic.js)):**
-  - Searchable/filterable 14-repository grid (`Backend & SaaS`, `Test & Developer Tooling`, `Hardware & RTL`, `Web & 3D`) with collapsible command-verified evidence drawers and `@media print` CV rules.
+  - Searchable/filterable 14-repository matrix (`Backend & SaaS`, `Test & Developer Tooling`, `Hardware & RTL`, `Web & 3D`) with collapsible Verification Evidence drawers and `@media print` CV rules.
 
 ## Project Structure
 
@@ -19,17 +21,18 @@ AmeyaKshirsagar/
 ├── .gitignore
 ├── package.json
 ├── README.md
-├── index.html                # Interactive PCB canvas showcase
+├── index.html                # Interactive 4K PCB zoom & cinema reel showcase
 ├── classic.html              # Classic printable CV & filterable 14-project explorer
 ├── css/
-│   ├── pcb.css               # Dark solder-mask PCB theme & responsive/print styles
+│   ├── pcb.css               # Dark solder-mask PCB theme, HUD, chapter rail, and cinema deck styles
 │   └── classic.css           # Light printable CV & filter grid styles
 ├── js/
-│   ├── pcb-core.js           # Pure RNG, smoothstep, trace math, and camera interpolation
-│   ├── pcb-app.js            # Canvas PCB & hobby scene renderer
+│   ├── pcb-core.js           # Pure RNG, smoothstep, trace math, telemetry, and camera interpolation
+│   ├── reels.js              # Project visualizers, 4 hobby cinema renderers, and crossfade transition deck
+│   ├── pcb-app.js            # Multi-layer PCB & HUD orchestrator
 │   └── classic.js            # Category filters, multi-token search, and evidence toggles
 └── tests/
-    └── site.test.mjs         # Contract, CV, 14-repo, camera keyframe, and filter logic tests
+    └── site.test.mjs         # Contract, CV, 14-repo, telemetry, canvas reel, and filter tests
 ```
 
 ## Local Preview & Verification

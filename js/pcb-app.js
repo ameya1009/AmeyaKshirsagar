@@ -15,9 +15,9 @@
     var pn = Math.round(s / 34);
     var CH = "#E3BE6B";
 
-    c.fillStyle = "#091217";
+    c.fillStyle = "#081217";
     c.fillRect(x - h, y - h, s, s);
-    c.strokeStyle = "rgba(227,190,107,.55)";
+    c.strokeStyle = "rgba(227,190,107,.6)";
     c.lineWidth = 3;
     c.strokeRect(x - h + 14, y - h + 14, s - 28, s - 28);
 
@@ -25,7 +25,6 @@
     var pw = s / (pn * 2.2);
     for (var i = 0; i < pn; i++) {
       var o = -h + (s * (i + 0.5)) / pn - pw / 4;
-      // Offset horizontal x+o for top/bottom pins so pins attach to each chip
       c.fillRect(x + o, y - h - 34, pw / 2, 34);
       c.fillRect(x + o, y + h, pw / 2, 34);
       c.fillRect(x - h - 34, y + o, 34, pw / 2);
@@ -40,8 +39,8 @@
     c.textAlign = "center";
     c.fillText(label, x, y + s / 34);
 
-    if (z > 1.8) {
-      c.strokeStyle = "rgba(79,209,232,.22)";
+    if (z > 1.35) {
+      c.strokeStyle = "rgba(79,209,232,.24)";
       c.lineWidth = 2;
       for (var g = -h + 90; g < h - 90; g += 36) {
         c.beginPath();
@@ -56,7 +55,39 @@
     }
   }
 
+  function drawBoardChrome(c, WW, WH) {
+    // Chamfered PCB outline & gold ENIG edge fingers at bottom header
+    c.strokeStyle = "rgba(227,190,107,.45)";
+    c.lineWidth = 10;
+    c.strokeRect(60, 60, WW - 120, WH - 120);
+
+    c.fillStyle = "#E3BE6B";
+    for (var fx = 900; fx <= 2300; fx += 44) {
+      c.fillRect(fx, WH - 150, 22, 84);
+    }
+
+    // Silkscreen fiducials
+    [[180, 180, "FID1 · REV 4K"], [WW - 180, 180, "FID2 · AMEYA.PCB"]].forEach(function (fid) {
+      c.strokeStyle = "#E3BE6B";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(fid[0], fid[1], 24, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = "#E3BE6B";
+      c.beginPath();
+      c.arc(fid[0], fid[1], 9, 0, Math.PI * 2);
+      c.fill();
+      c.font = "700 18px ui-monospace,Menlo,monospace";
+      c.textAlign = fid[0] < WW / 2 ? "left" : "right";
+      c.fillText(fid[2], fid[0] + (fid[0] < WW / 2 ? 36 : -36), fid[1] + 6);
+    });
+  }
+
   function init() {
+    if (root.Reels && typeof root.Reels.initReels === "function") {
+      root.Reels.initReels();
+    }
+
     var cv = $("pcb");
     if (!cv) return;
     var ctx = cv.getContext("2d");
@@ -94,13 +125,35 @@
           if (e.isIntersecting) e.target.classList.add("in");
         });
       },
-      { threshold: 0.25 }
+      { threshold: 0.2 }
     );
     document.querySelectorAll(".rv,.film").forEach(function (n) {
       io.observe(n);
     });
 
-    // Seeded PCB topology
+    // Toggle optional live iframe preview in Docodo card cleanly without blocking initial load
+    var toggleIframeBtn = $("toggle-docodo-live");
+    var docodoWrap = $("docodo-iframe-wrap");
+    var docodoIframe = $("docodo-iframe");
+    if (toggleIframeBtn && docodoWrap && docodoIframe) {
+      toggleIframeBtn.addEventListener("click", function () {
+        var isHidden = docodoWrap.hasAttribute("hidden");
+        if (isHidden) {
+          if (!docodoIframe.getAttribute("src")) {
+            docodoIframe.setAttribute("src", "https://docodo.in");
+          }
+          docodoWrap.removeAttribute("hidden");
+          toggleIframeBtn.textContent = "Hide Live Preview";
+          toggleIframeBtn.setAttribute("aria-expanded", "true");
+        } else {
+          docodoWrap.setAttribute("hidden", "");
+          toggleIframeBtn.textContent = "Embed Live docodo.in";
+          toggleIframeBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    // Seeded multi-layer PCB generation
     var R = Core.createSeededRng(11);
     var WW = Core.BOARD_WIDTH;
     var WH = Core.BOARD_HEIGHT;
@@ -109,10 +162,21 @@
     var K = Core.DEFAULT_KEYFRAMES;
     var LM = Core.DEFAULT_CHIPS;
 
+    var innerTraces = [];
     var traces = [];
     var comps = [];
     var ics = [];
-    var NT = small ? 190 : 330;
+    var NT = small ? 190 : 340;
+
+    for (var mIdx = 0; mIdx < 90; mIdx++) {
+      var ix = Math.round((R() * WW) / 40) * 40;
+      var iy = Math.round((R() * WH) / 40) * 40;
+      innerTraces.push([
+        [ix, iy],
+        [ix + (R() < 0.5 ? 240 : -240), iy],
+        [ix + (R() < 0.5 ? 240 : -240), iy + 180]
+      ]);
+    }
 
     for (var i = 0; i < NT; i++) {
       var x = Math.round((R() * WW) / 20) * 20;
@@ -127,7 +191,7 @@
         p.push([x, y]);
         d = (d + (R() < 0.5 ? 1 : 7) + (R() < 0.2 ? 1 : 0)) % 8;
       }
-      traces.push(Core.prepareTrace({ p: p, w: 6 + R() * 5, pulse: R() < 0.14, ph: R() * 1000, bus: 0 }));
+      traces.push(Core.prepareTrace({ p: p, w: 6 + R() * 5, pulse: R() < 0.16, ph: R() * 1000, bus: 0 }));
     }
 
     var bus = [[K[1].x, K[1].y]];
@@ -135,16 +199,16 @@
       if (j >= 10 && j < 14) continue;
       var a = bus[bus.length - 1];
       var b = [K[j].x, K[j].y];
-      var m = (a[1] + b[1]) / 2;
-      bus.push([a[0], m], [b[0], m], b);
+      var midY = (a[1] + b[1]) / 2;
+      bus.push([a[0], midY], [b[0], midY], b);
     }
     bus.push([1600, 5420], [1600, 6120]);
-    traces.push(Core.prepareTrace({ p: Core.chamferPath(bus, 110), w: 15, pulse: 1, ph: 0, bus: 1 }));
+    traces.push(Core.prepareTrace({ p: Core.chamferPath(bus, 110), w: 16, pulse: 1, ph: 0, bus: 1 }));
 
-    for (var q = 0; q < (small ? 120 : 230); q++) {
+    for (var q = 0; q < (small ? 120 : 240); q++) {
       comps.push({ x: R() * WW, y: R() * WH, v: R() < 0.5, s: 0.8 + R() * 0.8 });
     }
-    for (q = 0; q < (small ? 10 : 22); q++) {
+    for (q = 0; q < (small ? 10 : 24); q++) {
       ics.push({
         x: 200 + R() * (WW - 400),
         y: 200 + R() * (WH - 400),
@@ -156,6 +220,10 @@
 
     var cam = { x: K[0].x, y: K[0].y, z: K[0].z, r: 0, o: 0 };
     var secs = [].slice.call(document.querySelectorAll(".scene"));
+    var hudMag = $("hud-mag");
+    var hudLayer = $("hud-layer");
+    var hudScene = $("hud-scene");
+    var railLinks = [].slice.call(document.querySelectorAll("#chapter-rail a"));
 
     function size() {
       W = innerWidth;
@@ -184,10 +252,21 @@
         cam[prop] += (tg[prop] - cam[prop]) * k;
       });
 
+      var telem = Core.computeZoomTelemetry(tg.index, tg.progress);
+      if (hudMag) hudMag.textContent = telem.magText;
+      if (hudLayer) hudLayer.textContent = telem.layer;
+      if (hudScene) hudScene.textContent = telem.code + " · " + telem.label;
+      if (railLinks.length > 0) {
+        var activeIdx = tg.progress < 0.5 ? tg.index : Math.min(secs.length - 1, tg.index + 1);
+        railLinks.forEach(function (link, lIdx) {
+          link.classList.toggle("is-active", lIdx === activeIdx);
+        });
+      }
+
       var c = ctx;
       var z = cam.z;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      c.fillStyle = "#06222B";
+      c.fillStyle = "#051c24";
       c.fillRect(0, 0, W, H);
       c.translate(W / 2 + cam.o * W, H / 2);
       c.rotate((cam.r * Math.PI) / 180);
@@ -199,8 +278,19 @@
       c.lineCap = "round";
       c.lineJoin = "round";
 
-      if (z > 0.7) {
-        c.strokeStyle = "rgba(79,209,232,.05)";
+      // Inner ground-plane & copper parallax traces
+      c.strokeStyle = "rgba(18, 92, 108, 0.22)";
+      c.lineWidth = 4;
+      innerTraces.forEach(function (it) {
+        c.beginPath();
+        c.moveTo(it[0][0], it[0][1]);
+        c.lineTo(it[1][0], it[1][1]);
+        c.lineTo(it[2][0], it[2][1]);
+        c.stroke();
+      });
+
+      if (z > 0.65) {
+        c.strokeStyle = "rgba(79,209,232,.06)";
         c.lineWidth = 2;
         var x0 = Math.floor((cam.x - vr) / 200) * 200;
         var y0 = Math.floor((cam.y - vr) / 200) * 200;
@@ -217,6 +307,8 @@
           c.stroke();
         }
       }
+
+      drawBoardChrome(c, WW, WH);
 
       traces.forEach(function (t) {
         if (Math.hypot(t.cx - cam.x, t.cy - cam.y) > vr + t.rad) return;
@@ -238,24 +330,24 @@
             c.beginPath();
             c.arc(pt[0], pt[1], t.w * 1.1, 0, 6.3);
             c.fill();
-            c.fillStyle = "#06222B";
+            c.fillStyle = "#051c24";
             c.beginPath();
             c.arc(pt[0], pt[1], t.w * 0.45, 0, 6.3);
             c.fill();
           });
         }
         if (t.pulse) {
-          var cnt = t.bus ? 10 : 2;
-          var sp = t.bus ? 240 : 160;
+          var cnt = t.bus ? 12 : 2;
+          var sp = t.bus ? 260 : 170;
           for (var idx2 = 0; idx2 < cnt; idx2++) {
             var pt2 = Core.sampleTracePoint(t, (T * sp + t.ph + (idx2 * t.L) / cnt) % t.L);
-            c.fillStyle = "rgba(79,209,232,.22)";
+            c.fillStyle = "rgba(79,209,232,.24)";
             c.beginPath();
-            c.arc(pt2[0], pt2[1], t.w * 1.9, 0, 6.3);
+            c.arc(pt2[0], pt2[1], t.w * 2.0, 0, 6.3);
             c.fill();
             c.fillStyle = CY;
             c.beginPath();
-            c.arc(pt2[0], pt2[1], t.w * 0.8, 0, 6.3);
+            c.arc(pt2[0], pt2[1], t.w * 0.82, 0, 6.3);
             c.fill();
           }
         }
@@ -307,7 +399,7 @@
         }
       });
 
-      if (z > 1.8) {
+      if (z > 1.75) {
         var cx = 1600;
         var cy = 5420;
         var rows = 12;
@@ -325,263 +417,6 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
-
-    function stage(canvasEl, fn) {
-      if (!canvasEl) return;
-      var c = canvasEl.getContext("2d");
-      var w = 0;
-      var hh = 0;
-      var d = Math.min(devicePixelRatio || 1, 2);
-      var vis = false;
-      var on = false;
-
-      function rs() {
-        var r = canvasEl.getBoundingClientRect();
-        w = r.width;
-        hh = r.height;
-        canvasEl.width = w * d;
-        canvasEl.height = hh * d;
-        c.setTransform(d, 0, 0, d, 0, 0);
-        dr(0);
-      }
-
-      function dr(t) {
-        if (!w || !hh) return;
-        c.clearRect(0, 0, w, hh);
-        fn(c, w, hh, t);
-      }
-
-      function lp(ts) {
-        if (!vis) {
-          on = false;
-          return;
-        }
-        dr(ts / 1000);
-        if (!reduce) requestAnimationFrame(lp);
-        else on = false;
-      }
-
-      new IntersectionObserver(function (e) {
-        vis = e[0].isIntersecting;
-        if (vis && !on) {
-          on = true;
-          requestAnimationFrame(lp);
-        }
-      }).observe(canvasEl);
-      addEventListener("resize", rs);
-      rs();
-    }
-
-    stage($("h1c"), function (c, w, hh, t) {
-      var g = c.createLinearGradient(0, 0, 0, hh);
-      g.addColorStop(0, "#0a3b35");
-      g.addColorStop(1, "#04201f");
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, hh);
-      c.strokeStyle = "rgba(255,255,255,.4)";
-      c.lineWidth = 2;
-      c.strokeRect(w * 0.07, hh * 0.12, w * 0.86, hh * 0.76);
-      c.beginPath();
-      c.moveTo(w * 0.5, hh * 0.12);
-      c.lineTo(w * 0.5, hh * 0.88);
-      c.moveTo(w * 0.07, hh * 0.5);
-      c.lineTo(w * 0.93, hh * 0.5);
-      c.stroke();
-      c.fillStyle = "rgba(255,255,255,.6)";
-      c.fillRect(w * 0.5 - 3, hh * 0.28, 6, hh * 0.5);
-
-      var P = 0.95;
-      var ph = Math.floor(t / P);
-      var f = (t % P) / P;
-      var L = w * 0.16;
-      var Rr = w * 0.84;
-      var a = ph % 2 ? Rr : L;
-      var b = ph % 2 ? L : Rr;
-      var by = hh * 0.76;
-      var arcH = hh * 0.62;
-
-      function sp(u) {
-        return [a + (b - a) * u, by - 4 * arcH * u * (1 - u)];
-      }
-      for (var i = 12; i > 0; i--) {
-        var u = Math.max(0, f - i * 0.025);
-        var tp = sp(u);
-        c.fillStyle = "rgba(255,255,255," + (0.04 + (0.03 * (12 - i)) / 12) + ")";
-        c.beginPath();
-        c.arc(tp[0], tp[1], 5, 0, 6.3);
-        c.fill();
-      }
-      var p = sp(f);
-      var q2 = sp(Math.min(1, f + 0.02));
-      var ang = Math.atan2(q2[1] - p[1], q2[0] - p[0]);
-      c.save();
-      c.translate(p[0], p[1]);
-      c.rotate(ang);
-      c.fillStyle = "#fff";
-      c.beginPath();
-      c.moveTo(-22, 0);
-      c.lineTo(-4, -9);
-      c.lineTo(-4, 9);
-      c.closePath();
-      c.fill();
-      c.beginPath();
-      c.arc(2, 0, 6, 0, 6.3);
-      c.fill();
-      c.restore();
-
-      [[L, ph % 2 ? 0 : 1], [Rr, ph % 2 ? 1 : 0]].forEach(function (r) {
-        var sw = r[1] ? Math.max(0, 1 - f * 6) * -1.1 : 0;
-        c.save();
-        c.translate(r[0], by + 14);
-        c.rotate((r[0] < w / 2 ? -0.5 : 0.5) + sw * (r[0] < w / 2 ? 1 : -1));
-        c.strokeStyle = "#e7eef0";
-        c.lineWidth = 3;
-        c.beginPath();
-        c.ellipse(0, -46, 18, 26, 0, 0, 6.3);
-        c.stroke();
-        c.beginPath();
-        c.moveTo(0, -20);
-        c.lineTo(0, 18);
-        c.stroke();
-        c.restore();
-      });
-    });
-
-    stage($("h2c"), function (c, w, hh, t) {
-      c.fillStyle = "#10161a";
-      c.fillRect(0, 0, w, hh);
-      var s = Math.min(hh * 0.86, w * 0.5);
-      var sq = s / 8;
-      var x0 = (w - s) / 2;
-      var y0 = (hh - s) / 2;
-      for (var r = 0; r < 8; r++) {
-        for (var q2 = 0; q2 < 8; q2++) {
-          c.fillStyle = (r + q2) % 2 ? "#5a4630" : "#cdb98f";
-          c.fillRect(x0 + q2 * sq, y0 + r * sq, sq, sq);
-        }
-      }
-      var path = [[1, 0], [2, 2], [4, 3], [6, 4], [5, 6], [3, 5], [1, 4], [0, 2]];
-      var n = path.length;
-      var ph = Math.floor(t / 1.1) % n;
-      var f = (t % 1.1) / 1.1;
-      var a = path[ph];
-      var b = path[(ph + 1) % n];
-      for (var i = 0; i < n; i++) {
-        var pp = path[i];
-        c.fillStyle = "rgba(79,209,232," + (i === ph ? 0.5 : 0.14) + ")";
-        c.fillRect(x0 + pp[0] * sq, y0 + pp[1] * sq, sq, sq);
-      }
-      c.font = Math.round(sq * 0.8) + 'px "Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",serif';
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillStyle = "rgba(20,20,20,.9)";
-      [["♜", 0, 7], ["♚", 4, 7], ["♛", 3, 7], ["♟", 2, 6], ["♟", 5, 6], ["♝", 2, 7], ["♟", 6, 5]].forEach(function (o) {
-        c.fillText(o[0], x0 + (o[1] + 0.5) * sq, y0 + (o[2] + 0.55) * sq);
-      });
-      var x = a[0] + (b[0] - a[0]) * f;
-      var y = a[1] + (b[1] - a[1]) * f - Math.sin(Math.PI * f) * 0.9;
-      c.fillStyle = "#fff";
-      c.shadowColor = "#000";
-      c.shadowBlur = 14;
-      c.font = Math.round(sq * 1.1) + 'px "Segoe UI Symbol","Apple Symbols","Noto Sans Symbols 2",serif';
-      c.fillText("♞", x0 + (x + 0.5) * sq, y0 + (y + 0.55) * sq);
-      c.shadowBlur = 0;
-    });
-
-    stage($("h3c"), function (c, w, hh, t) {
-      var g = c.createRadialGradient(w / 2, hh / 2, 10, w / 2, hh / 2, w * 0.6);
-      g.addColorStop(0, "#26143f");
-      g.addColorStop(1, "#07060f");
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, hh);
-      for (var k = 0; k < 3; k++) {
-        var u = (t * 0.45 + k / 3) % 1;
-        c.strokeStyle = "rgba(227,190,107," + (1 - u) * 0.5 + ")";
-        c.lineWidth = 2;
-        c.beginPath();
-        c.ellipse(w / 2, hh / 2, u * w * 0.4, u * hh * 0.48, 0, 0, 6.3);
-        c.stroke();
-      }
-      var N = 64;
-      var bw = (w * 0.8) / N;
-      var env = 0.35 + 0.65 * Math.pow(Math.sin(t * 0.9), 2);
-      for (var i = 0; i < N; i++) {
-        var m = (i - N / 2) / (N / 2);
-        var a = (Math.sin(t * 3 + i * 0.35) + Math.sin(t * 5.3 + i * 0.17) + Math.sin(t * 1.7 - i * 0.5) + 3) / 6;
-        var barH = (hh * 0.08 + a * hh * 0.55 * (1 - Math.abs(m) * 0.5)) * env;
-        var x = w * 0.1 + i * bw;
-        var u2 = i / N;
-        c.fillStyle = "rgb(" + ((79 + u2 * 148) | 0) + "," + ((209 - u2 * 19) | 0) + "," + ((232 - u2 * 125) | 0) + ")";
-        c.fillRect(x, hh / 2 - barH / 2, bw * 0.62, barH);
-      }
-    });
-
-    stage($("h4c"), function (c, w, hh, t) {
-      var g = c.createLinearGradient(0, 0, 0, hh);
-      g.addColorStop(0, "#0a4d72");
-      g.addColorStop(1, "#03203a");
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, hh);
-      for (var l = 0; l < 3; l++) {
-        var y = hh * (0.25 + l * 0.25);
-        c.fillStyle = "rgba(255,255,255,.35)";
-        for (var x = 0; x < w; x += 18) {
-          c.fillRect(x, y - hh * 0.13, 8, 3);
-        }
-        var sx = ((t * (110 + l * 24) + l * 200) % (w + 200)) - 100;
-        for (var i = 10; i > 0; i--) {
-          c.fillStyle = "rgba(255,255,255," + 0.012 * (10 - i) + ")";
-          c.beginPath();
-          c.arc(sx - i * 14, y + Math.sin(t * 6 + i) * 3, 9 + i, 0, 6.3);
-          c.fill();
-        }
-        c.fillStyle = "#f4d6b8";
-        c.beginPath();
-        c.arc(sx, y, 9, 0, 6.3);
-        c.fill();
-        c.fillStyle = "#111";
-        c.fillRect(sx - 4, y - 9, 8, 5);
-        var a = t * 7 + l;
-        c.strokeStyle = "#f4d6b8";
-        c.lineWidth = 5;
-        c.lineCap = "round";
-        c.beginPath();
-        c.moveTo(sx, y);
-        c.lineTo(sx + Math.cos(a) * 24, y + Math.sin(a) * 14 - 6);
-        c.stroke();
-        c.beginPath();
-        c.moveTo(sx, y);
-        c.lineTo(sx + Math.cos(a + 3.14) * 24, y + Math.sin(a + 3.14) * 14 - 6);
-        c.stroke();
-      }
-      for (var k = 0; k < 7; k++) {
-        c.strokeStyle = "rgba(255,255,255," + (0.08 + k * 0.015) + ")";
-        c.lineWidth = 2;
-        c.beginPath();
-        for (var wx = 0; wx <= w; wx += 10) {
-          var yy = hh * (0.12 + k * 0.13) + Math.sin(wx * 0.02 + t * 2 + k) * 7;
-          wx ? c.lineTo(wx, yy) : c.moveTo(wx, yy);
-        }
-        c.stroke();
-      }
-    });
-
-    document.querySelectorAll(".film video").forEach(function (v) {
-      var s = v.getAttribute("data-src");
-      if (!s || location.protocol === "file:") return;
-      fetch(s, { method: "HEAD" })
-        .then(function (r) {
-          if (r.ok) {
-            v.src = s;
-            v.hidden = false;
-            var o = new IntersectionObserver(function (e) {
-              e[0].isIntersecting ? v.play().catch(function () {}) : v.pause();
-            });
-            o.observe(v);
-          }
-        })
-        .catch(function () {});
-    });
   }
 
   if (typeof document !== "undefined") {

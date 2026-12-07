@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ameya Kshirsagar · Software Engineer</title>
 <meta name="description" content="Final-year E&amp;TC engineer in Pune building backend systems, test automation, real-time services, and embedded/RTL hardware. Founder of Docodo.">
-<meta name="theme-color" content="#06222B">
+<meta name="theme-color" content="#051c24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/pcb.css">
 <script defer src="js/pcb-core.js"></script>
+<script defer src="js/reels.js"></script>
 <script defer src="js/pcb-app.js"></script>
 </head>
 <body>
@@ -20,6 +21,15 @@
 
 <header>
   <span>Ameya Kshirsagar</span>
+  <div class="cinema-hud" aria-live="off">
+    <span class="hud-rec">● 4K PCB</span>
+    <span class="hud-sep">|</span>
+    <span id="hud-mag">0.4x</span>
+    <span class="hud-sep">|</span>
+    <span id="hud-layer">SOLDER MASK</span>
+    <span class="hud-sep">|</span>
+    <span id="hud-scene">00 · MAIN BOARD</span>
+  </div>
   <nav aria-label="Primary">
     <a href="#s-docodo">Work</a>
     <a href="#s-alu">Hardware</a>
@@ -30,12 +40,30 @@
   </nav>
 </header>
 
+<nav id="chapter-rail" class="chapter-rail" aria-label="Scene navigation">
+  <a href="#s-hero" title="Intro"></a>
+  <a href="#s-docodo" title="Docodo"></a>
+  <a href="#s-nexus" title="NexusFlow"></a>
+  <a href="#s-proxi" title="ProxiSpeak"></a>
+  <a href="#s-lora" title="LoRa"></a>
+  <a href="#s-alu" title="Silicon RTL"></a>
+  <a href="#s-tooling" title="CLI Tooling"></a>
+  <a href="#s-web" title="Web 3D"></a>
+  <a href="#s-path" title="Experience"></a>
+  <a href="#s-skills" title="Skills"></a>
+  <a href="#s-h1" title="Badminton"></a>
+  <a href="#s-h2" title="Chess"></a>
+  <a href="#s-h3" title="Singing"></a>
+  <a href="#s-h4" title="Swimming"></a>
+  <a href="#s-contact" title="Contact"></a>
+</nav>
+
 <main>
   <!-- 0 -->
   <section class="scene hero" id="s-hero">
     <h1 id="h1">I build the systems behind the screen.</h1>
     <p>Final-year electronics and telecommunication engineer in Pune (MMCOE, SPPU). Software Engineer — Test Automation, API Reliability, Backend Systems &amp; Embedded/RTL Hardware. Founder of Docodo.</p>
-    <div class="hint"><i></i>Scroll to zoom into the board</div>
+    <div class="hint"><i></i>Scroll to zoom through the PCB into each system</div>
   </section>
 
   <!-- 1 -->
@@ -43,20 +71,22 @@
     <div class="panel rv">
       <h2>Docodo</h2>
       <div class="meta">Founder &amp; Full-Stack Engineer · Jun 2025 to now</div>
-      <p>A 3-tier business operations SaaS (100+ commits on Vercel) for local service businesses: bookings, Razorpay billing/reconciliation, CRM, and customer messages in one place. Initial clinic clients are onboarded.</p>
+      <figure class="proj-reel">
+        <canvas class="proj-reel-canvas" data-reel="docodo" aria-label="Animated Docodo SaaS booking and webhook flow visualizer"></canvas>
+      </figure>
+      <p>A 3-tier business operations SaaS (100+ commits on Vercel) for local service businesses: bookings, Razorpay billing/reconciliation, CRM, and customer messages in one place.</p>
       <ul>
         <li>Next.js 16, Node.js/Express in TypeScript, Prisma 7, PostgreSQL &amp; Supabase.</li>
         <li>Authenticated WhatsApp webhooks for confirmations, reminders and reviews.</li>
-        <li>Google Gemini API with deterministic fallback responses during upstream outages.</li>
         <li><strong>Verified:</strong> <code>frontend/</code> Vitest 29 files / 280 passed in 17.67s, <code>eslint . --quiet</code> &amp; <code>tsc --noEmit</code> exit 0.</li>
       </ul>
-      <div class="win">
-        <div class="b"><i></i><i></i><i></i>docodo.in · live</div>
-        <iframe src="https://docodo.in" title="Live Docodo website" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <div id="docodo-iframe-wrap" class="win" hidden>
+        <div class="b"><i></i><i></i><i></i>docodo.in · live embed</div>
+        <iframe id="docodo-iframe" title="Live Docodo website" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
       </div>
-      <p class="soft" style="font-size:.85rem">Blank frame? The site blocks embedding. Open it directly.</p>
       <div class="btn-row">
         <a class="btn p" href="https://docodo.in" target="_blank" rel="noopener noreferrer">Open docodo.in</a>
+        <button type="button" id="toggle-docodo-live" class="btn" aria-expanded="false">Embed Live docodo.in</button>
         <a class="btn" href="https://github.com/ameya1009/Docodo.in" target="_blank" rel="noopener noreferrer">Source</a>
       </div>
     </div>
@@ -67,10 +97,12 @@
     <div class="panel rv">
       <h2>NexusFlow</h2>
       <div class="meta">Team lead (3 engineers) · Infotact Solutions</div>
+      <figure class="proj-reel">
+        <canvas class="proj-reel-canvas" data-reel="nexusflow" aria-label="Animated NexusFlow RxJS stream DAG packet visualizer"></canvas>
+      </figure>
       <p>An IoT telemetry rule-engine platform compiling React Flow graphs into RxJS streams with MongoDB Time-Series ingestion and live Socket.io broadcasts.</p>
       <ul>
         <li>Authored frozen REST and WebSocket contracts and a test plan matrix for the team.</li>
-        <li>Batch ingestion, MongoDB time-series storage, cooldown-guarded webhook alerts.</li>
         <li><strong>Verified:</strong> Server <code>npm test</code> 64 passed; Client <code>npm run lint</code> exit 0 &amp; 10 passed.</li>
       </ul>
       <div class="btn-row">
@@ -84,6 +116,9 @@
     <div class="panel rv">
       <h2>ProxiSpeak</h2>
       <div class="meta">Infotact Solutions · team of four</div>
+      <figure class="proj-reel">
+        <canvas class="proj-reel-canvas" data-reel="proxispeak" aria-label="Animated ProxiSpeak 3D HRTF proximity radar visualizer"></canvas>
+      </figure>
       <p>2D geospatial voice chat that works like a real office: Web Audio API 3D HRTF spatial mixing, peer-to-peer WebRTC audio, Socket.io signaling, and MongoDB geospatial queries.</p>
       <ul>
         <li><strong>Verified:</strong> Root <code>npm test</code> 32 assertion groups passed; <code>backend</code> 5 passed; <code>client/world</code> lint &amp; Vite build exit 0.</li>
@@ -99,6 +134,9 @@
     <div class="panel rv">
       <h2>Off-grid LoRa alerts</h2>
       <div class="meta">B.E. Final-Year Project · presented at NLPC-2026, IETE Pune</div>
+      <figure class="proj-reel">
+        <canvas class="proj-reel-canvas" data-reel="lora" aria-label="Animated 433 MHz LoRa RF propagation visualizer"></canvas>
+      </figure>
       <p>An emergency alert and telemetry network operating without cellular coverage. Embedded C and C++ firmware on ESP32 and SX1278 LoRa (433 MHz) nodes transmits and verifies peer-to-peer alert packets.</p>
       <p class="soft">Companion Multi-Provider AI Router (MCP Server) in Python/pytest routes prompts across Anthropic, OpenAI, and Google with a typed exception hierarchy.</p>
     </div>
@@ -109,7 +147,9 @@
     <div class="panel rv">
       <h2>Hardware &amp; RTL Verification</h2>
       <div class="meta">Verilog HDL · Synopsys EDA · Node.js/TypeScript</div>
-      <p>Synthesizable digital IPs paired with SDC constraints, Synopsys DC/ICC2/PT TCL flow scripts, and clean-room static verification:</p>
+      <figure class="proj-reel">
+        <canvas class="proj-reel-canvas" data-reel="silicon" aria-label="Animated multi-channel RTL digital logic waveform analyzer"></canvas>
+      </figure>
       <div class="mini-list">
         <div class="mini-item">
           <b><a href="https://github.com/ameya1009/verilog-rtl-verifier" target="_blank" rel="noopener noreferrer">verilog-rtl-verifier</a></b>
@@ -136,7 +176,9 @@
     <div class="panel rv">
       <h2>Developer &amp; API Tooling</h2>
       <div class="meta">Node.js v26.14.0 · TypeScript · Zero external runtime deps</div>
-      <p>Clean-room CLI utilities built without copying upstream code, proven locally via <code>node:test</code> and mutation tests:</p>
+      <figure class="proj-reel">
+        <canvas class="proj-reel-canvas" data-reel="tooling" aria-label="Animated CLI verifier suite terminal execution stream"></canvas>
+      </figure>
       <div class="mini-list">
         <div class="mini-item">
           <b><a href="https://github.com/ameya1009/Jarves" target="_blank" rel="noopener noreferrer">Jarves</a></b>
@@ -163,6 +205,9 @@
     <div class="panel rv">
       <h2>Interactive Web &amp; 3D Builds</h2>
       <div class="meta">Next.js · Three.js · GSAP · Canvas 2D</div>
+      <figure class="proj-reel">
+        <canvas class="proj-reel-canvas" data-reel="web3d" aria-label="Animated 3D geometric lattice shader showcase"></canvas>
+      </figure>
       <div class="mini-list">
         <div class="mini-item">
           <b><a href="https://github.com/ameya1009/KTILP" target="_blank" rel="noopener noreferrer">KTILP</a></b>
@@ -212,25 +257,62 @@
 
   <!-- 10 -->
   <section class="scene hob" id="s-h1">
-    <figure class="film"><canvas id="h1c" aria-label="Animated badminton court rally"></canvas><video muted loop playsinline preload="none" hidden data-src="assets/badminton.mp4"></video><span class="tc">BADMINTON</span></figure>
+    <div id="hobby-deck" class="hobby-deck">
+      <div class="deck-controls">
+        <div class="deck-tabs" role="tablist" aria-label="Off-duty video reel chapters">
+          <button type="button" class="hobby-tab is-active" data-hobby="badminton" aria-pressed="true">01 Badminton</button>
+          <button type="button" class="hobby-tab" data-hobby="chess" aria-pressed="false">02 Chess</button>
+          <button type="button" class="hobby-tab" data-hobby="singing" aria-pressed="false">03 Singing</button>
+          <button type="button" class="hobby-tab" data-hobby="swimming" aria-pressed="false">04 Swimming</button>
+        </div>
+        <div class="deck-actions">
+          <span id="hobby-timecode">00:00:00:00</span>
+          <button type="button" id="hobby-next-btn" class="btn">Next Reel</button>
+          <button type="button" id="hobby-play-btn" class="btn" aria-pressed="false">Pause Reel</button>
+        </div>
+      </div>
+      <figure class="film">
+        <canvas id="hobby-master-canvas" aria-label="Interactive widescreen hobby cinema transition reel"></canvas>
+        <span class="tc">OFF DUTY · CINEMA TRANSITION STAGE</span>
+      </figure>
+      <p id="hobby-deck-caption" class="cap" style="margin-top:12px">Off duty, I'm on a court — high-speed rallies and crisp net timing.</p>
+    </div>
+
+    <figure class="film">
+      <canvas id="h1c" aria-label="Animated badminton court rally"></canvas>
+      <video muted loop playsinline preload="none" hidden data-src="assets/badminton.mp4"></video>
+      <span class="tc">BADMINTON</span>
+    </figure>
     <p class="cap rv"><b>Badminton</b>Off duty, I'm on a court.</p>
   </section>
 
   <!-- 11 -->
   <section class="scene hob" id="s-h2">
-    <figure class="film"><canvas id="h2c" aria-label="Animated knight tour on chessboard"></canvas><video muted loop playsinline preload="none" hidden data-src="assets/chess.mp4"></video><span class="tc">CHESS</span></figure>
+    <figure class="film">
+      <canvas id="h2c" aria-label="Animated knight tour on chessboard"></canvas>
+      <video muted loop playsinline preload="none" hidden data-src="assets/chess.mp4"></video>
+      <span class="tc">CHESS</span>
+    </figure>
     <p class="cap rv"><b>Chess</b>Thinking a few moves ahead, on and off the board.</p>
   </section>
 
   <!-- 12 -->
   <section class="scene hob" id="s-h3">
-    <figure class="film"><canvas id="h3c" aria-label="Animated audio equalizer waves"></canvas><video muted loop playsinline preload="none" hidden data-src="assets/singing.mp4"></video><span class="tc">SINGING</span></figure>
+    <figure class="film">
+      <canvas id="h3c" aria-label="Animated audio equalizer waves"></canvas>
+      <video muted loop playsinline preload="none" hidden data-src="assets/singing.mp4"></video>
+      <span class="tc">SINGING</span>
+    </figure>
     <p class="cap rv"><b>Singing</b>The other signal I like to work with.</p>
   </section>
 
   <!-- 13 -->
   <section class="scene hob" id="s-h4">
-    <figure class="film"><canvas id="h4c" aria-label="Animated swimming pool lanes"></canvas><video muted loop playsinline preload="none" hidden data-src="assets/swimming.mp4"></video><span class="tc">SWIMMING</span></figure>
+    <figure class="film">
+      <canvas id="h4c" aria-label="Animated swimming pool lanes"></canvas>
+      <video muted loop playsinline preload="none" hidden data-src="assets/swimming.mp4"></video>
+      <span class="tc">SWIMMING</span>
+    </figure>
     <p class="cap rv"><b>Swimming</b>Laps to clear my head.</p>
   </section>
 

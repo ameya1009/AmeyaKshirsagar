@@ -20,6 +20,15 @@
     return clamped * clamped * (3 - 2 * clamped);
   }
 
+  function clampMotionSpeed(reducedMotion) {
+    return reducedMotion ? 0 : 1;
+  }
+
+  function computeTransitionBlend(progress) {
+    var p = Math.max(0, Math.min(1, Number(progress) || 0));
+    return Math.sin(p * Math.PI);
+  }
+
   function prepareTrace(trace) {
     if (!trace || !Array.isArray(trace.p) || trace.p.length === 0) {
       throw new Error("Trace must contain at least one point.");
@@ -98,21 +107,21 @@
   }
 
   var DEFAULT_KEYFRAMES = [
-    { x: 1600, y: 800, z: 0.4, r: 0, o: 0 },     // 0. s-hero
-    { x: 780, y: 1380, z: 1.3, r: -2, o: 0.2 },  // 1. s-docodo
-    { x: 2420, y: 1850, z: 1.3, r: 2, o: -0.2 }, // 2. s-nexus
-    { x: 800, y: 2350, z: 1.3, r: -1.5, o: 0.2 },// 3. s-proxi
-    { x: 2400, y: 2850, z: 1.3, r: 1.5, o: -0.2},// 4. s-lora
-    { x: 820, y: 3350, z: 1.25, r: -1, o: 0.2 }, // 5. s-alu (Hardware & RTL)
-    { x: 2380, y: 3850, z: 1.25, r: 1.2, o: -0.2},// 6. s-tooling (CLI & Backend Tooling)
-    { x: 860, y: 4320, z: 1.15, r: -0.8, o: 0.2},// 7. s-web (Web & 3D Showcase)
-    { x: 1920, y: 4680, z: 0.9, r: 0, o: -0.18}, // 8. s-path (Experience & Education)
-    { x: 1280, y: 4980, z: 0.85, r: 0, o: 0.18}, // 9. s-skills
-    { x: 1600, y: 5420, z: 2.4, r: 0, o: 0 },    // 10. s-h1 (Badminton)
-    { x: 1560, y: 5420, z: 3.1, r: 2, o: 0 },    // 11. s-h2 (Chess)
-    { x: 1640, y: 5420, z: 3.8, r: -2, o: 0 },   // 12. s-h3 (Singing)
-    { x: 1600, y: 5420, z: 4.6, r: 0, o: 0 },    // 13. s-h4 (Swimming)
-    { x: 1600, y: 6120, z: 0.7, r: 0, o: 0.15 }  // 14. s-contact
+    { x: 1600, y: 800, z: 0.42, r: 0, o: 0 },     // 0. s-hero
+    { x: 780, y: 1380, z: 1.32, r: -2, o: 0.2 },  // 1. s-docodo
+    { x: 2420, y: 1850, z: 1.38, r: 2, o: -0.2 }, // 2. s-nexus
+    { x: 800, y: 2350, z: 1.35, r: -1.5, o: 0.2 },// 3. s-proxi
+    { x: 2400, y: 2850, z: 1.4, r: 1.5, o: -0.2}, // 4. s-lora
+    { x: 820, y: 3350, z: 1.75, r: -1, o: 0.2 },  // 5. s-alu (RTL Silicon Macro)
+    { x: 2380, y: 3850, z: 1.65, r: 1.2, o: -0.2},// 6. s-tooling (CLI & Backend Tooling)
+    { x: 860, y: 4320, z: 1.35, r: -0.8, o: 0.2}, // 7. s-web (Web & 3D)
+    { x: 1920, y: 4680, z: 1.0, r: 0, o: -0.18},  // 8. s-path (Experience & Education)
+    { x: 1280, y: 4980, z: 0.95, r: 0, o: 0.18},  // 9. s-skills
+    { x: 1600, y: 5420, z: 2.5, r: 0, o: 0 },     // 10. s-h1 (Badminton)
+    { x: 1560, y: 5420, z: 3.3, r: 2, o: 0 },     // 11. s-h2 (Chess)
+    { x: 1640, y: 5420, z: 4.1, r: -2, o: 0 },    // 12. s-h3 (Singing)
+    { x: 1600, y: 5420, z: 5.1, r: 0, o: 0 },     // 13. s-h4 (Swimming)
+    { x: 1600, y: 6120, z: 0.68, r: 0, o: 0.15 }  // 14. s-contact
   ];
 
   var DEFAULT_CHIPS = [
@@ -126,10 +135,44 @@
     [1600, 5420, "OFF·DUTY", 1300]
   ];
 
+  var LAYER_TELEMETRY = [
+    { id: "s-hero", code: "00", label: "MAIN BOARD", layer: "SOLDER MASK", mag: 0.4 },
+    { id: "s-docodo", code: "01", label: "DOCODO SAAS", layer: "TOP COPPER", mag: 2.8 },
+    { id: "s-nexus", code: "02", label: "NEXUSFLOW IOT", layer: "SIGNAL BUS", mag: 3.4 },
+    { id: "s-proxi", code: "03", label: "PROXISPEAK 3D", layer: "DSP ROUTING", mag: 3.2 },
+    { id: "s-lora", code: "04", label: "LORA ESP32 RF", layer: "SUB-GHZ TRACE", mag: 3.8 },
+    { id: "s-alu", code: "05", label: "RTL SILICON LAB", layer: "SILICON DIE", mag: 12.5 },
+    { id: "s-tooling", code: "06", label: "CLI VERIFIERS", layer: "GATE ARRAY", mag: 9.6 },
+    { id: "s-web", code: "07", label: "WEB 3D SHADERS", layer: "DISPLAY BUS", mag: 4.5 },
+    { id: "s-path", code: "08", label: "TRACK RECORD", layer: "BACKPLANE", mag: 1.8 },
+    { id: "s-skills", code: "09", label: "TECH MATRIX", layer: "TESTBENCH I/O", mag: 1.5 },
+    { id: "s-h1", code: "10", label: "BADMINTON", layer: "CORE CELL A1", mag: 24.0 },
+    { id: "s-h2", code: "11", label: "CHESS", layer: "CORE CELL B2", mag: 34.0 },
+    { id: "s-h3", code: "12", label: "SINGING", layer: "CORE CELL C3", mag: 42.0 },
+    { id: "s-h4", code: "13", label: "SWIMMING", layer: "WAFER DIE MAX", mag: 54.0 },
+    { id: "s-contact", code: "14", label: "I/O HEADER", layer: "EDGE FINGERS", mag: 0.7 }
+  ];
+
+  function computeZoomTelemetry(sectionIndex, progress) {
+    var idx = Math.max(0, Math.min(LAYER_TELEMETRY.length - 1, sectionIndex | 0));
+    var nextIdx = Math.min(LAYER_TELEMETRY.length - 1, idx + 1);
+    var a = LAYER_TELEMETRY[idx];
+    var b = LAYER_TELEMETRY[nextIdx];
+    var s = smoothstep(progress || 0);
+    var mag = a.mag + (b.mag - a.mag) * s;
+    var active = s < 0.5 ? a : b;
+    return {
+      code: active.code,
+      label: active.label,
+      layer: active.layer,
+      magText: mag.toFixed(1) + "x"
+    };
+  }
+
   function computeCameraTarget(sectionCenters, viewportHeight, viewportWidth, keyframes) {
     var kf = keyframes || DEFAULT_KEYFRAMES;
     if (!Array.isArray(sectionCenters) || sectionCenters.length < 2 || kf.length < 2) {
-      return { x: kf[0].x, y: kf[0].y, z: kf[0].z, r: kf[0].r, o: kf[0].o };
+      return { x: kf[0].x, y: kf[0].y, z: kf[0].z, r: kf[0].r, o: kf[0].o, index: 0, progress: 0 };
     }
 
     var vc = viewportHeight / 2;
@@ -153,7 +196,9 @@
         scaleFactor *
         (1 - 0.22 * Math.sin(Math.PI * s)),
       r: a.r + (b.r - a.r) * s,
-      o: isSmall ? 0 : a.o + (b.o - a.o) * s
+      o: isSmall ? 0 : a.o + (b.o - a.o) * s,
+      index: i,
+      progress: f
     };
   }
 
@@ -162,11 +207,15 @@
     BOARD_HEIGHT: BOARD_HEIGHT,
     DEFAULT_KEYFRAMES: DEFAULT_KEYFRAMES,
     DEFAULT_CHIPS: DEFAULT_CHIPS,
+    LAYER_TELEMETRY: LAYER_TELEMETRY,
     createSeededRng: createSeededRng,
     smoothstep: smoothstep,
+    clampMotionSpeed: clampMotionSpeed,
+    computeTransitionBlend: computeTransitionBlend,
     prepareTrace: prepareTrace,
     sampleTracePoint: sampleTracePoint,
     chamferPath: chamferPath,
+    computeZoomTelemetry: computeZoomTelemetry,
     computeCameraTarget: computeCameraTarget
   };
 

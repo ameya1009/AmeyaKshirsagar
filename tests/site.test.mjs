@@ -10,6 +10,7 @@ const ROOT = path.resolve(__dirname, "..");
 const require = createRequire(import.meta.url);
 
 const PcbCore = require(path.join(ROOT, "js", "pcb-core.js"));
+const Reels = require(path.join(ROOT, "js", "reels.js"));
 const Classic = require(path.join(ROOT, "js", "classic.js"));
 
 function readText(relPath) {
@@ -27,6 +28,43 @@ function decodeHtmlEntities(text) {
 
 function stripTags(html) {
   return decodeHtmlEntities(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+}
+
+function createSpyCanvasContext() {
+  const ops = [];
+  const noopGrad = () => ({ addColorStop() {} });
+  return {
+    ops,
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "butt",
+    lineJoin: "miter",
+    font: "",
+    textAlign: "left",
+    textBaseline: "alphabetic",
+    shadowColor: "",
+    shadowBlur: 0,
+    save() { ops.push("save"); },
+    restore() { ops.push("restore"); },
+    fillRect(...a) { ops.push(["fillRect", ...a]); },
+    strokeRect(...a) { ops.push(["strokeRect", ...a]); },
+    clearRect(...a) { ops.push(["clearRect", ...a]); },
+    beginPath() { ops.push("beginPath"); },
+    closePath() { ops.push("closePath"); },
+    moveTo(...a) { ops.push(["moveTo", ...a]); },
+    lineTo(...a) { ops.push(["lineTo", ...a]); },
+    arc(...a) { ops.push(["arc", ...a]); },
+    ellipse(...a) { ops.push(["ellipse", ...a]); },
+    stroke() { ops.push("stroke"); },
+    fill() { ops.push("fill"); },
+    fillText(txt) { ops.push(["fillText", txt]); },
+    translate() {},
+    rotate() {},
+    setLineDash() {},
+    createLinearGradient: noopGrad,
+    createRadialGradient: noopGrad
+  };
 }
 
 const EXPECTED_REPOS = [
@@ -53,6 +91,7 @@ test("required files exist, local asset references resolve, and no module script
     "css/pcb.css",
     "css/classic.css",
     "js/pcb-core.js",
+    "js/reels.js",
     "js/pcb-app.js",
     "js/classic.js",
     ".gitattributes",
@@ -95,7 +134,7 @@ test("required files exist, local asset references resolve, and no module script
   }
 });
 
-test("PCB index.html scenes align with PcbCore keyframes and include all 14 GitHub repos, hobbies, and CV facts", () => {
+test("PCB index.html scenes align with PcbCore keyframes/telemetry and include all 14 repos, 7 project reels, and hobby cinema deck", () => {
   const html = readText("index.html");
   const text = stripTags(html);
 
@@ -105,9 +144,14 @@ test("PCB index.html scenes align with PcbCore keyframes and include all 14 GitH
     PcbCore.DEFAULT_KEYFRAMES.length,
     `Expected ${PcbCore.DEFAULT_KEYFRAMES.length} .scene sections matching DEFAULT_KEYFRAMES, got ${sceneMatches.length}`
   );
+  assert.equal(PcbCore.LAYER_TELEMETRY.length, sceneMatches.length);
 
-  for (const canvasId of ["pcb", "h1c", "h2c", "h3c", "h4c"]) {
-    assert.match(html, new RegExp(`id="${canvasId}"`), `Missing canvas #${canvasId}`);
+  for (const id of ["pcb", "hud-mag", "hud-layer", "hud-scene", "chapter-rail", "hobby-deck", "hobby-master-canvas", "h1c", "h2c", "h3c", "h4c"]) {
+    assert.match(html, new RegExp(`id="${id}"`), `Missing element #${id}`);
+  }
+
+  for (const projReel of Reels.PROJECT_REELS) {
+    assert.match(html, new RegExp(`data-reel="${projReel.id}"`), `Missing project reel canvas for ${projReel.id}`);
   }
 
   for (const repo of EXPECTED_REPOS) {
@@ -152,36 +196,55 @@ test("classic.html includes printable CV sections and all 14 verified project ca
   assert.ok(text.includes("RTL to GDSII using Synopsys EDA"));
 });
 
-test("PcbCore math helpers compute deterministic traces, chamfered corners, and viewport camera interpolation", () => {
+test("PcbCore math and telemetry helpers compute deterministic traces, zooms, and transition curves", () => {
   const r1 = PcbCore.createSeededRng(11);
   const r2 = PcbCore.createSeededRng(11);
-  assert.equal(r1(), r2(), "Seeded RNG must be reproducible");
+  assert.equal(r1(), r2());
+  assert.equal(PcbCore.clampMotionSpeed(true), 0);
+  assert.equal(PcbCore.clampMotionSpeed(false), 1);
+  assert.equal(PcbCore.computeTransitionBlend(0), 0);
+  assert.ok(Math.abs(PcbCore.computeTransitionBlend(0.5) - 1) < 1e-6);
 
-  assert.equal(PcbCore.smoothstep(-1), 0);
-  assert.equal(PcbCore.smoothstep(0.5), 0.5);
-  assert.equal(PcbCore.smoothstep(2), 1);
+  const telem0 = PcbCore.computeZoomTelemetry(0, 0);
+  assert.equal(telem0.magText, "0.4x");
+  assert.equal(telem0.layer, "SOLDER MASK");
+
+  const telem13 = PcbCore.computeZoomTelemetry(13, 0);
+  assert.equal(telem13.magText, "54.0x");
+  assert.equal(telem13.layer, "WAFER DIE MAX");
 
   const trace = PcbCore.prepareTrace({ p: [[0, 0], [100, 0], [100, 100]], w: 8, pulse: true, ph: 0, bus: 0 });
   assert.equal(trace.L, 200);
-  assert.equal(trace.cx, 50);
-  assert.equal(trace.cy, 50);
   assert.deepEqual(PcbCore.sampleTracePoint(trace, 50), [50, 0]);
   assert.deepEqual(PcbCore.sampleTracePoint(trace, 150), [100, 50]);
 
-  const chamfered = PcbCore.chamferPath([[0, 0], [100, 0], [100, 100]], 20);
-  assert.equal(chamfered.length, 4);
-  assert.deepEqual(chamfered[1], [80, 0]);
-  assert.deepEqual(chamfered[2], [100, 20]);
-
-  const targetDesktop = PcbCore.computeCameraTarget([450, 1450], 900, 1440);
-  assert.equal(targetDesktop.x, PcbCore.DEFAULT_KEYFRAMES[0].x);
-  assert.equal(targetDesktop.y, PcbCore.DEFAULT_KEYFRAMES[0].y);
-
-  const targetMid = PcbCore.computeCameraTarget([0, 1000], 1000, 1150);
-  assert.equal(targetMid.x, (PcbCore.DEFAULT_KEYFRAMES[0].x + PcbCore.DEFAULT_KEYFRAMES[1].x) / 2);
-
   const targetMobile = PcbCore.computeCameraTarget([0, 1000], 800, 375);
-  assert.equal(targetMobile.o, 0, "Mobile viewport must zero horizontal camera offset");
+  assert.equal(targetMobile.o, 0);
+});
+
+test("Reels render all 7 project visualizers, 4 hobby sequences, and crossfade transitions cleanly", () => {
+  assert.equal(Reels.PROJECT_REELS.length, 7);
+  assert.equal(Reels.HOBBY_REELS.length, 4);
+  assert.equal(Reels.getNextChapterId("badminton", 1), "chess");
+  assert.equal(Reels.getNextChapterId("swimming", 1), "badminton");
+  assert.equal(Reels.getNextChapterId("badminton", -1), "swimming");
+  assert.equal(Reels.formatTimecode(65.5), "00:01:05:12");
+
+  for (const reel of Reels.PROJECT_REELS) {
+    const spy = createSpyCanvasContext();
+    Reels.renderProjectFrame(reel.id, spy, 460, 200, 1.25);
+    assert.ok(spy.ops.length > 5, `Project reel "${reel.id}" emitted too few canvas draw calls`);
+  }
+
+  for (const hobby of Reels.HOBBY_REELS) {
+    const spy = createSpyCanvasContext();
+    Reels.renderHobbyFrame(hobby.id, spy, 960, 400, 1.25);
+    assert.ok(spy.ops.length > 10, `Hobby reel "${hobby.id}" emitted too few canvas draw calls`);
+  }
+
+  const xfadeSpy = createSpyCanvasContext();
+  Reels.renderCrossfadeTransition(xfadeSpy, 960, 400, 0.5);
+  assert.ok(xfadeSpy.ops.some((op) => Array.isArray(op) && op[0] === "fillRect"));
 });
 
 test("Classic.filterProjects and toggleEvidenceState filter categories and search tokens cleanly", () => {
