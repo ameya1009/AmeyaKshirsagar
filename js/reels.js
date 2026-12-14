@@ -4,21 +4,34 @@
   var Core = root.PcbCore;
 
   var PROJECT_REELS = [
-    { id: "docodo", title: "REEL 01 · DOCODO SAAS PIPELINE", tag: "BOOKING · RAZORPAY · WHATSAPP" },
-    { id: "nexusflow", title: "REEL 02 · NEXUSFLOW STREAM DAG", tag: "RXJS · MONGODB · SOCKET.IO" },
-    { id: "proxispeak", title: "REEL 03 · PROXISPEAK 3D HRTF", tag: "WEBRTC · SPATIAL AUDIO · RAYS" },
-    { id: "lora", title: "REEL 04 · OFF-GRID LORA 433 MHZ", tag: "ESP32 · SX1278 · P2P MESH" },
-    { id: "silicon", title: "REEL 05 · RTL LOGIC ANALYZER", tag: "VERILOG · ALU · UART · VERIFIER" },
-    { id: "tooling", title: "REEL 06 · CLI RELIABILITY ENGINE", tag: "JARVES · SHIELD · FLAKE · MQTT" },
-    { id: "web3d", title: "REEL 07 · 3D & SHADER SHOWCASE", tag: "KTILP · CAFE · BUILDER" }
+    { id: "docodo", src: "assets/docodo.mp4", title: "REEL 01 · DOCODO SAAS PIPELINE", tag: "BOOKING · RAZORPAY · WHATSAPP" },
+    { id: "nexusflow", src: "assets/nexusflow.mp4", title: "REEL 02 · NEXUSFLOW STREAM DAG", tag: "RXJS · MONGODB · SOCKET.IO" },
+    { id: "proxispeak", src: "assets/proxispeak.mp4", title: "REEL 03 · PROXISPEAK 3D HRTF", tag: "WEBRTC · SPATIAL AUDIO · RAYS" },
+    { id: "lora", src: "assets/lora.mp4", title: "REEL 04 · OFF-GRID LORA 433 MHZ", tag: "ESP32 · SX1278 · P2P MESH" },
+    { id: "silicon", src: "assets/silicon.mp4", title: "REEL 05 · RTL LOGIC ANALYZER", tag: "VERILOG · ALU · UART · VERIFIER" },
+    { id: "tooling", src: "assets/tooling.mp4", title: "REEL 06 · CLI RELIABILITY ENGINE", tag: "JARVES · SHIELD · FLAKE · MQTT" },
+    { id: "web3d", src: "assets/web3d.mp4", title: "REEL 07 · 3D & SHADER SHOWCASE", tag: "KTILP · CAFE · BUILDER" }
   ];
 
   var HOBBY_REELS = [
-    { id: "badminton", canvasId: "h1c", code: "BADMINTON · SCENE 08", caption: "Off duty, I'm on a court — high-speed rallies and crisp net timing." },
-    { id: "chess", canvasId: "h2c", code: "CHESS · SCENE 09", caption: "Thinking a few moves ahead, spotting forks and clean endgames." },
-    { id: "singing", canvasId: "h3c", code: "SINGING · SCENE 10", caption: "The other signal I love to shape — harmonics, pitch, and studio flow." },
-    { id: "swimming", canvasId: "h4c", code: "SWIMMING · SCENE 11", caption: "Underwater focus and steady lap cadence to clear my head." }
+    { id: "combined", videoId: "hobby-master-video", src: "assets/showreel-combined.mp4", code: "4K MASTER REEL · COMBINED SHOWREEL", caption: "All 11 realistic 4K scenes stitched into one continuous film — Docodo through Swimming." },
+    { id: "badminton", videoId: "h1v", src: "assets/badminton.mp4", code: "4K · BADMINTON · SCENE 10", caption: "Off duty, I'm on a court — high-speed rallies and crisp net timing." },
+    { id: "chess", videoId: "h2v", src: "assets/chess.mp4", code: "4K · CHESS · SCENE 11", caption: "Thinking a few moves ahead, spotting forks and clean endgames." },
+    { id: "singing", videoId: "h3v", src: "assets/singing.mp4", code: "4K · SINGING · SCENE 12", caption: "The other signal I love to shape — harmonics, pitch, and studio flow." },
+    { id: "swimming", videoId: "h4v", src: "assets/swimming.mp4", code: "4K · SWIMMING · SCENE 13", caption: "Underwater focus and steady lap cadence to clear my head." }
   ];
+
+  function getChapterById(id) {
+    return (
+      HOBBY_REELS.find(function (item) {
+        return item.id === id;
+      }) ||
+      PROJECT_REELS.find(function (item) {
+        return item.id === id;
+      }) ||
+      HOBBY_REELS[0]
+    );
+  }
 
   // Octahedron / Prism 3D mesh for true perspective wireframe rendering
   var WIRE_VERTICES = [
@@ -720,41 +733,53 @@
       resize();
     });
 
-    // 3. Hobby Cinema Transition Director Deck
-    var deckCanvas = document.getElementById("hobby-master-canvas");
-    if (deckCanvas) {
-      var dCtx = deckCanvas.getContext("2d");
-      var dw = 0;
-      var dh = 0;
-      var activeId = "badminton";
-      var paused = false;
-      var transitionStart = 0;
-      var transitionActive = false;
-      var timecodeEl = document.getElementById("hobby-timecode");
-      var captionEl = document.getElementById("hobby-deck-caption");
-      var playBtn = document.getElementById("hobby-play-btn");
-      var tabBtns = [].slice.call(document.querySelectorAll(".hobby-tab[data-hobby]"));
+    // 3. Master 4K MP4 Director Deck + auto-play observer for all 12 4K videos
+    var deckVideo = document.getElementById("hobby-master-video");
+    var deckFilm = document.getElementById("hobby-master-film");
+    var deckTag = document.getElementById("hobby-master-tag");
+    var timecodeEl = document.getElementById("hobby-timecode");
+    var captionEl = document.getElementById("hobby-deck-caption");
+    var playBtn = document.getElementById("hobby-play-btn");
+    var tabBtns = [].slice.call(document.querySelectorAll(".hobby-tab[data-hobby]"));
+    var activeId = "combined";
 
-      function updateTabs() {
-        tabBtns.forEach(function (btn) {
-          var isCur = btn.getAttribute("data-hobby") === activeId;
-          btn.classList.toggle("is-active", isCur);
-          btn.setAttribute("aria-pressed", isCur ? "true" : "false");
-        });
-        var item = HOBBY_REELS.find(function (x) {
-          return x.id === activeId;
-        });
-        if (captionEl && item) captionEl.textContent = item.caption;
+    function updateTabs() {
+      tabBtns.forEach(function (btn) {
+        var isCur = btn.getAttribute("data-hobby") === activeId;
+        btn.classList.toggle("is-active", isCur);
+        btn.setAttribute("aria-pressed", isCur ? "true" : "false");
+      });
+      var item = getChapterById(activeId);
+      if (captionEl && item && item.caption) captionEl.textContent = item.caption;
+      if (deckTag && item && item.code) deckTag.textContent = item.code;
+    }
+
+    function switchHobby(nextId) {
+      if (!nextId || nextId === activeId) return;
+      activeId = nextId;
+      updateTabs();
+      var item = getChapterById(nextId);
+      if (deckVideo && item && item.src) {
+        if (deckFilm) deckFilm.classList.add("is-transitioning");
+        setTimeout(function () {
+          deckVideo.src = item.src;
+          deckVideo.currentTime = 0;
+          if (timecodeEl) timecodeEl.textContent = formatTimecode(0);
+          if (!reduce) {
+            deckVideo.play().catch(function () {});
+          }
+          if (playBtn) {
+            playBtn.textContent = "Pause Reel";
+            playBtn.setAttribute("aria-pressed", "false");
+          }
+          setTimeout(function () {
+            if (deckFilm) deckFilm.classList.remove("is-transitioning");
+          }, 180);
+        }, 120);
       }
+    }
 
-      function switchHobby(nextId) {
-        if (!nextId || nextId === activeId) return;
-        activeId = nextId;
-        transitionActive = true;
-        transitionStart = performance.now();
-        updateTabs();
-      }
-
+    if (deckVideo) {
       tabBtns.forEach(function (btn) {
         btn.addEventListener("click", function () {
           switchHobby(btn.getAttribute("data-hobby"));
@@ -770,59 +795,44 @@
 
       if (playBtn) {
         playBtn.addEventListener("click", function () {
-          paused = !paused;
-          playBtn.textContent = paused ? "Resume Reel" : "Pause Reel";
-          playBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+          if (deckVideo.paused) {
+            deckVideo.play().catch(function () {});
+            playBtn.textContent = "Pause Reel";
+            playBtn.setAttribute("aria-pressed", "false");
+          } else {
+            deckVideo.pause();
+            playBtn.textContent = "Resume Reel";
+            playBtn.setAttribute("aria-pressed", "true");
+          }
         });
       }
 
-      function resizeDeck() {
-        var r = deckCanvas.getBoundingClientRect();
-        dw = r.width || 960;
-        dh = r.height || 400;
-        deckCanvas.width = dw * dpr;
-        deckCanvas.height = dh * dpr;
-        dCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        renderHobbyFrame(activeId, dCtx, dw, dh, 0);
-      }
-
-      function deckLoop(ts) {
-        if (!paused) {
-          renderHobbyFrame(activeId, dCtx, dw, dh, ts / 1000);
-          if (transitionActive) {
-            var p = Math.min(1, (ts - transitionStart) / 650);
-            renderCrossfadeTransition(dCtx, dw, dh, p);
-            if (p >= 1) transitionActive = false;
-          }
-          if (timecodeEl) {
-            timecodeEl.textContent = formatTimecode(ts / 1000);
-          }
+      deckVideo.addEventListener("timeupdate", function () {
+        if (timecodeEl) {
+          timecodeEl.textContent = formatTimecode(deckVideo.currentTime);
         }
-        if (!reduce) requestAnimationFrame(deckLoop);
-      }
+      });
 
-      addEventListener("resize", resizeDeck);
-      resizeDeck();
       updateTabs();
-      requestAnimationFrame(deckLoop);
     }
 
-    // Upgrade to optional real MP4 footage ONLY when explicitly enabled via data-video-enabled="true"
-    document.querySelectorAll('.film video[data-video-enabled="true"]').forEach(function (v) {
-      var s = v.getAttribute("data-src");
-      if (!s || location.protocol === "file:") return;
-      fetch(s, { method: "HEAD" })
-        .then(function (r) {
-          if (r.ok) {
-            v.src = s;
-            v.hidden = false;
-            var o = new IntersectionObserver(function (e) {
-              e[0].isIntersecting ? v.play().catch(function () {}) : v.pause();
-            });
-            o.observe(v);
+    // Play/pause visible 4K project & hobby MP4 reels automatically via IntersectionObserver
+    document.querySelectorAll(".proj-video, .hobby-video, #hobby-master-video").forEach(function (v) {
+      if (reduce) {
+        v.pause();
+        return;
+      }
+      var obs = new IntersectionObserver(
+        function (entries) {
+          if (entries[0].isIntersecting) {
+            v.play().catch(function () {});
+          } else {
+            v.pause();
           }
-        })
-        .catch(function () {});
+        },
+        { threshold: 0.15 }
+      );
+      obs.observe(v);
     });
   }
 
@@ -832,6 +842,7 @@
     WIRE_VERTICES: WIRE_VERTICES,
     WIRE_EDGES: WIRE_EDGES,
     projectScenePoint: projectScenePoint,
+    getChapterById: getChapterById,
     getNextChapterId: getNextChapterId,
     formatTimecode: formatTimecode,
     renderProjectFrame: renderProjectFrame,

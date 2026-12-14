@@ -1,5 +1,7 @@
 *.html linguist-language=HTML
 *.css linguist-language=CSS
 *.js linguist-language=JavaScript
+*.mp4 binary
+assets/** linguist-vendored
 README.md linguist-documentation
 tests/** linguist-vendored

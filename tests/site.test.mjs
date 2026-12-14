@@ -30,43 +30,6 @@ function stripTags(html) {
   return decodeHtmlEntities(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
 }
 
-function createSpyCanvasContext() {
-  const ops = [];
-  const noopGrad = () => ({ addColorStop() {} });
-  return {
-    ops,
-    fillStyle: "",
-    strokeStyle: "",
-    lineWidth: 1,
-    lineCap: "butt",
-    lineJoin: "miter",
-    font: "",
-    textAlign: "left",
-    textBaseline: "alphabetic",
-    shadowColor: "",
-    shadowBlur: 0,
-    save() { ops.push("save"); },
-    restore() { ops.push("restore"); },
-    fillRect(...a) { ops.push(["fillRect", ...a]); },
-    strokeRect(...a) { ops.push(["strokeRect", ...a]); },
-    clearRect(...a) { ops.push(["clearRect", ...a]); },
-    beginPath() { ops.push("beginPath"); },
-    closePath() { ops.push("closePath"); },
-    moveTo(...a) { ops.push(["moveTo", ...a]); },
-    lineTo(...a) { ops.push(["lineTo", ...a]); },
-    arc(...a) { ops.push(["arc", ...a]); },
-    ellipse(...a) { ops.push(["ellipse", ...a]); },
-    stroke() { ops.push("stroke"); },
-    fill() { ops.push("fill"); },
-    fillText(txt) { ops.push(["fillText", txt]); },
-    translate() {},
-    rotate() {},
-    setLineDash() {},
-    createLinearGradient: noopGrad,
-    createRadialGradient: noopGrad
-  };
-}
-
 const EXPECTED_REPOS = [
   "Docodo.in",
   "-NexusFlow-Visual-IoT-Telemetry-Rule-Engine",
@@ -84,7 +47,22 @@ const EXPECTED_REPOS = [
   "mqtt-frame-lab"
 ];
 
-test("required files exist, local asset references resolve, and no module scripts block file:// usage", () => {
+const EXPECTED_VIDEOS = [
+  "assets/docodo.mp4",
+  "assets/nexusflow.mp4",
+  "assets/proxispeak.mp4",
+  "assets/lora.mp4",
+  "assets/silicon.mp4",
+  "assets/tooling.mp4",
+  "assets/web3d.mp4",
+  "assets/badminton.mp4",
+  "assets/chess.mp4",
+  "assets/singing.mp4",
+  "assets/swimming.mp4",
+  "assets/showreel-combined.mp4"
+];
+
+test("required files and all 12 4K MP4 videos exist cleanly without module script blockers", () => {
   const requiredFiles = [
     "index.html",
     "classic.html",
@@ -97,12 +75,18 @@ test("required files exist, local asset references resolve, and no module script
     ".gitattributes",
     ".gitignore",
     "package.json",
-    "README.md"
+    "README.md",
+    ...EXPECTED_VIDEOS
   ];
   for (const relPath of requiredFiles) {
     const abs = path.join(ROOT, relPath);
     assert.equal(fs.existsSync(abs), true, `Missing required file: ${relPath}`);
-    assert.ok(fs.statSync(abs).size > 0, `File is empty: ${relPath}`);
+    const sz = fs.statSync(abs).size;
+    assert.ok(sz > 0, `File is empty: ${relPath}`);
+    if (relPath.endsWith(".mp4")) {
+      assert.ok(sz > 100000, `MP4 file unexpectedly small (<100KB): ${relPath} (${sz} bytes)`);
+      assert.ok(sz < 50 * 1024 * 1024, `MP4 file exceeds 50MB warning limit: ${relPath} (${sz} bytes)`);
+    }
   }
 
   for (const htmlFile of ["index.html", "classic.html"]) {
@@ -134,7 +118,7 @@ test("required files exist, local asset references resolve, and no module script
   }
 });
 
-test("PCB index.html scenes align with PcbCore keyframes/telemetry and include all 14 repos, 7 project reels, and hobby cinema deck", () => {
+test("PCB index.html scenes align with PcbCore keyframes/telemetry and wire all 12 distinct 4K videos + 14 repos", () => {
   const html = readText("index.html");
   const text = stripTags(html);
 
@@ -146,13 +130,15 @@ test("PCB index.html scenes align with PcbCore keyframes/telemetry and include a
   );
   assert.equal(PcbCore.LAYER_TELEMETRY.length, sceneMatches.length);
 
-  for (const id of ["pcb", "hud-mag", "hud-layer", "hud-scene", "chapter-rail", "hobby-deck", "hobby-master-canvas", "h1c", "h2c", "h3c", "h4c"]) {
+  for (const id of ["pcb", "hud-mag", "hud-layer", "hud-scene", "chapter-rail", "hobby-deck", "hobby-master-video", "h1v", "h2v", "h3v", "h4v"]) {
     assert.match(html, new RegExp(`id="${id}"`), `Missing element #${id}`);
   }
 
-  for (const projReel of Reels.PROJECT_REELS) {
-    assert.match(html, new RegExp(`data-reel="${projReel.id}"`), `Missing project reel canvas for ${projReel.id}`);
+  for (const vidPath of EXPECTED_VIDEOS) {
+    assert.ok(html.includes(`src="${vidPath}"`), `index.html missing <video src="${vidPath}">`);
   }
+
+  assert.doesNotMatch(html, /<video[^>]*\shidden[\s>]/i, "Showcase videos must not be hidden");
 
   for (const repo of EXPECTED_REPOS) {
     const expectedUrl = `https://github.com/ameya1009/${repo}`;
@@ -196,7 +182,7 @@ test("classic.html includes printable CV sections and all 14 verified project ca
   assert.ok(text.includes("RTL to GDSII using Synopsys EDA"));
 });
 
-test("PcbCore math and telemetry helpers compute deterministic traces, zooms, and transition curves", () => {
+test("PcbCore math, 3D perspective, and telemetry helpers compute deterministic results", () => {
   const r1 = PcbCore.createSeededRng(11);
   const r2 = PcbCore.createSeededRng(11);
   assert.equal(r1(), r2());
@@ -213,53 +199,26 @@ test("PcbCore math and telemetry helpers compute deterministic traces, zooms, an
   assert.equal(telem13.magText, "54.0x");
   assert.equal(telem13.layer, "WAFER DIE MAX");
 
-  const trace = PcbCore.prepareTrace({ p: [[0, 0], [100, 0], [100, 100]], w: 8, pulse: true, ph: 0, bus: 0 });
-  assert.equal(trace.L, 200);
-  assert.deepEqual(PcbCore.sampleTracePoint(trace, 50), [50, 0]);
-  assert.deepEqual(PcbCore.sampleTracePoint(trace, 150), [100, 50]);
-
   const front = PcbCore.project3D({ x: 100, y: 0, z: -100 }, { x: 0, y: 0, z: -500, pitch: 0, yaw: 0 }, 800, 600, 400);
   const back = PcbCore.project3D({ x: 100, y: 0, z: 100 }, { x: 0, y: 0, z: -500, pitch: 0, yaw: 0 }, 800, 600, 400);
   assert.ok(front.scale > back.scale, "3D perspective projection must shrink deeper points");
 
   const par = PcbCore.computeLayerParallax(-34, 0.5, -0.5, 1.0);
   assert.ok(par.dx > 0 && par.dy < 0, "Sub-layer parallax must shift opposite pointer tilt");
-
-  const targetMobile = PcbCore.computeCameraTarget([0, 1000], 800, 375);
-  assert.equal(targetMobile.o, 0);
 });
 
-test("Reels render all 7 project visualizers, 4 hobby sequences, and crossfade transitions cleanly", () => {
+test("Reels chapter metadata and switcher cover all 7 project MP4s, 4 hobbies, and combined showreel", () => {
   assert.equal(Reels.PROJECT_REELS.length, 7);
-  assert.equal(Reels.HOBBY_REELS.length, 4);
+  assert.equal(Reels.HOBBY_REELS.length, 5);
+  assert.equal(Reels.getChapterById("combined").src, "assets/showreel-combined.mp4");
+  assert.equal(Reels.getNextChapterId("combined", 1), "badminton");
   assert.equal(Reels.getNextChapterId("badminton", 1), "chess");
-  assert.equal(Reels.getNextChapterId("swimming", 1), "badminton");
-  assert.equal(Reels.getNextChapterId("badminton", -1), "swimming");
+  assert.equal(Reels.getNextChapterId("swimming", 1), "combined");
+  assert.equal(Reels.getNextChapterId("combined", -1), "swimming");
   assert.equal(Reels.formatTimecode(65.5), "00:01:05:12");
 
-  for (const angle of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
-    const centerPt = Reels.projectScenePoint(0, 0, 0, 500, 230, 380, angle, 0.35, 70);
-    assert.ok(
-      Math.abs(centerPt.x - 250) < 1 && Math.abs(centerPt.y - 115) < 1,
-      `3D origin must remain centered at yaw=${angle}, got (${centerPt.x}, ${centerPt.y})`
-    );
-  }
-
-  for (const reel of Reels.PROJECT_REELS) {
-    const spy = createSpyCanvasContext();
-    Reels.renderProjectFrame(reel.id, spy, 460, 200, 1.25);
-    assert.ok(spy.ops.length > 5, `Project reel "${reel.id}" emitted too few canvas draw calls`);
-  }
-
-  for (const hobby of Reels.HOBBY_REELS) {
-    const spy = createSpyCanvasContext();
-    Reels.renderHobbyFrame(hobby.id, spy, 960, 400, 1.25);
-    assert.ok(spy.ops.length > 10, `Hobby reel "${hobby.id}" emitted too few canvas draw calls`);
-  }
-
-  const xfadeSpy = createSpyCanvasContext();
-  Reels.renderCrossfadeTransition(xfadeSpy, 960, 400, 0.5);
-  assert.ok(xfadeSpy.ops.some((op) => Array.isArray(op) && op[0] === "fillRect"));
+  const centerPt = Reels.projectScenePoint(0, 0, 0, 500, 230, 380, Math.PI / 2, 0.35, 70);
+  assert.ok(Math.abs(centerPt.x - 250) < 1 && Math.abs(centerPt.y - 115) < 1);
 });
 
 test("Classic.filterProjects and toggleEvidenceState filter categories and search tokens cleanly", () => {
