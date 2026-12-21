@@ -35,6 +35,24 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
+.skip-link {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: var(--cu);
+  color: #051c24;
+  font: 700 0.9rem var(--d);
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 16px;
+  top: 16px;
+}
+
 #pcb {
   position: fixed;
   inset: 0;

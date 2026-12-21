@@ -234,3 +234,38 @@ test("Classic.filterProjects and toggleEvidenceState filter categories and searc
   assert.equal(Classic.toggleEvidenceState(false), true);
   assert.equal(Classic.toggleEvidenceState(true), false);
 });
+
+test("PCB index.html and pcb.css provide skip-link, main-content target, and labeled chapter-rail dots", () => {
+  const html = readText("index.html");
+  const css = readText("css/pcb.css");
+
+  assert.match(
+    html,
+    /<a\b[^>]*class="skip-link"[^>]*href="#main-content"[^>]*>Skip to main content<\/a>/,
+    "index.html must include .skip-link pointing to #main-content"
+  );
+  assert.match(
+    html,
+    /<main\b[^>]*id="main-content"/,
+    "index.html <main> must expose id=\"main-content\""
+  );
+  assert.match(css, /\.skip-link\s*\{/, "css/pcb.css must define .skip-link styles");
+  assert.match(css, /\.skip-link:focus\s*\{/, "css/pcb.css must define .skip-link:focus styles");
+
+  const railMatch = html.match(/<nav\b[^>]*id="chapter-rail"[^>]*>([\s\S]*?)<\/nav>/);
+  assert.ok(railMatch, "index.html must include #chapter-rail nav");
+  const dotLinks = [...railMatch[1].matchAll(/<a\b([^>]*)>/g)].map((m) => m[1]);
+  assert.equal(dotLinks.length, PcbCore.DEFAULT_KEYFRAMES.length, "Every scene must have a #chapter-rail dot");
+
+  for (const attrs of dotLinks) {
+    const titleMatch = attrs.match(/\btitle="([^"]+)"/);
+    const ariaMatch = attrs.match(/\baria-label="([^"]+)"/);
+    assert.ok(titleMatch && titleMatch[1].trim().length > 0, `Chapter rail link missing title: <a ${attrs}>`);
+    assert.ok(ariaMatch && ariaMatch[1].trim().length > 0, `Chapter rail link missing aria-label: <a ${attrs}>`);
+    assert.equal(
+      ariaMatch[1],
+      titleMatch[1],
+      `Chapter rail aria-label "${ariaMatch[1]}" must match title "${titleMatch[1]}"`
+    );
+  }
+});
