@@ -30,21 +30,13 @@ function stripTags(html) {
   return decodeHtmlEntities(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
 }
 
-const EXPECTED_REPOS = [
-  "Docodo.in",
-  "-NexusFlow-Visual-IoT-Telemetry-Rule-Engine",
-  "ProxiSpeak-Geospatial-Proximity-Audio-Ecosystem",
-  "KTILP",
-  "Cafesample",
-  "Buildersample",
-  "rtl-uart-controller-verilog",
-  "RTL-to-GDSII-8bit-ALU",
-  "rtl-to-gdsii-full-adder-synopsys",
-  "Jarves",
-  "verilog-rtl-verifier",
-  "api-contract-shield",
-  "ci-flake-triage",
-  "mqtt-frame-lab"
+const PINNED_REPOS = [
+  "formulalab",
+  "oracle-api-reliability-demo",
+  "ai-media-forensic-engine",
+  "vedanta-os",
+  "AmeyaKshirsagar",
+  "verilog-rtl-verifier"
 ];
 
 const EXPECTED_VIDEOS = [
@@ -118,7 +110,7 @@ test("required files and all 12 4K MP4 videos exist cleanly without module scrip
   }
 });
 
-test("PCB index.html scenes align with PcbCore keyframes/telemetry and wire all 12 distinct 4K videos + 14 repos", () => {
+test("PCB index.html scenes align with PcbCore keyframes/telemetry and wire all 12 distinct 4K videos + 6 pinned repos", () => {
   const html = readText("index.html");
   const text = stripTags(html);
 
@@ -140,9 +132,9 @@ test("PCB index.html scenes align with PcbCore keyframes/telemetry and wire all 
 
   assert.doesNotMatch(html, /<video[^>]*\shidden[\s>]/i, "Showcase videos must not be hidden");
 
-  for (const repo of EXPECTED_REPOS) {
+  for (const repo of PINNED_REPOS) {
     const expectedUrl = `https://github.com/ameya1009/${repo}`;
-    assert.ok(html.includes(expectedUrl), `PCB index.html missing GitHub repo link: ${expectedUrl}`);
+    assert.ok(html.includes(expectedUrl), `PCB index.html missing pinned GitHub repo link: ${expectedUrl}`);
   }
 
   assert.doesNotMatch(html, /dashboardsample/i, "Empty dashboardsample repo must not appear");
@@ -164,16 +156,16 @@ test("PCB index.html scenes align with PcbCore keyframes/telemetry and wire all 
   }
 });
 
-test("classic.html includes printable CV sections and all 14 verified project cards", () => {
+test("classic.html includes printable CV sections and all 6 pinned GitHub project cards", () => {
   const html = readText("classic.html");
   const text = stripTags(html);
   const cardMatches = [...html.matchAll(/<article\s+class="project-card card"[^>]*data-repo="([^"]+)"/g)].map(
     (m) => decodeHtmlEntities(m[1])
   );
 
-  assert.equal(cardMatches.length, 14, `Expected 14 project cards in classic.html, found ${cardMatches.length}`);
-  for (const repo of EXPECTED_REPOS) {
-    assert.ok(cardMatches.includes(repo), `classic.html missing card for ${repo}`);
+  assert.equal(cardMatches.length, 6, `Expected 6 pinned project cards in classic.html, found ${cardMatches.length}`);
+  for (const repo of PINNED_REPOS) {
+    assert.ok(cardMatches.includes(repo), `classic.html missing pinned card for ${repo}`);
   }
   assert.match(html, /href="index\.html"/, "classic.html must link back to PCB index.html");
   assert.match(html, /id="print-cv-btn"/, "classic.html must include Print CV button");
