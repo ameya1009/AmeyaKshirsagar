@@ -457,6 +457,66 @@
       </div>
     </section>
 
+    <section id="flagship" class="cv-section card">
+      <div class="section-head">
+        <h2>Flagship Systems &amp; Research Projects</h2>
+        <span class="section-tag">2026 Highlights</span>
+      </div>
+      <div class="projects-grid">
+        <article class="flagship-card card">
+          <div class="card-top">
+            <span class="category-pill">OS &amp; Formal Methods</span>
+            <span class="branch-badge"><code>no_std Rust</code> · <code>TLA+</code></span>
+          </div>
+          <h3>Vedānta OS</h3>
+          <p class="project-desc">Capability-based <code>no_std</code> Rust microkernel research workspace (<code>vedanta-hal</code>, <code>vedanta-cap</code>, <code>niyama-policy</code>, <code>sakshi-audit</code>) with TLA+ specifications, 9-division architecture corpus, and a SHA-256/HMAC provenance-gated Nano-LLM training lab (<code>ml/</code>).</p>
+          <ul class="stack-tags" aria-label="Technology stack">
+            <li>Rust (no_std)</li><li>TLA+</li><li>WebAssembly</li><li>PyTorch</li><li>Python</li>
+          </ul>
+          <p class="evidence-text"><strong>Verified:</strong> <code>wasm32-unknown-unknown</code> build 0 errors/warnings · <code>ml/</code> pytest 6/6 passed · 100-step Nano-LLM loss 90.24 &rarr; 2.04.</p>
+        </article>
+
+        <article class="flagship-card card">
+          <div class="card-top">
+            <span class="category-pill">Security &amp; Forensics</span>
+            <span class="branch-badge"><code>Rust</code> · <code>WASM / FFI</code></span>
+          </div>
+          <h3>AegisForensics — AI Media Forensics Engine</h3>
+          <p class="project-desc">Memory-safe Rust forensic engine (<code>#![forbid(unsafe_code)]</code>) combining NPR + multi-scale 2D FFT across JPEG Q=95/75/50, 64&times;64 PRNU patch localization, denoising divergence, Lucas-Kanade optical flow via zero-retention <code>ffmpeg</code> pipes, C2PA/EXIF auditing, and HMAC-SHA256 owner sealing with a React + TypeScript triage dashboard.</p>
+          <ul class="stack-tags" aria-label="Technology stack">
+            <li>Rust (Axum)</li><li>WebAssembly</li><li>C-ABI FFI</li><li>React / TypeScript</li><li>Tailwind CSS</li>
+          </ul>
+          <p class="evidence-text"><strong>Verified:</strong> <code>cargo test --workspace</code> 18/18 passed · <code>clippy -D warnings</code> clean · <code>vite build</code> passed · 96-sample stress test: 100.0% precision (0.0% FPR), 0.593 MCC.</p>
+        </article>
+
+        <article class="flagship-card card">
+          <div class="card-top">
+            <span class="category-pill">Science &amp; Full-Stack ML</span>
+            <span class="branch-badge"><code>FastAPI</code> · <code>Optuna BO</code></span>
+          </div>
+          <h3>FormulaLab — Cosmetic Formulation Platform</h3>
+          <p class="project-desc">5-phase provenance-tracked cosmetic R&amp;D platform integrating PubChem, INCIDecoder, OpenFDA, Open Beauty Facts, Crossref, and PubMed with deterministic HLB/rheology/Arrhenius/MoS science engines, Optuna multi-objective Bayesian optimization, cream making guides, and 8 interactive Plotly + KaTeX visualizations.</p>
+          <ul class="stack-tags" aria-label="Technology stack">
+            <li>Python 3.12</li><li>FastAPI</li><li>PostgreSQL</li><li>Optuna</li><li>React / Plotly / KaTeX</li>
+          </ul>
+          <p class="evidence-text"><strong>Verified:</strong> <code>ruff check backend</code> clean · <code>pytest</code> 16/16 passed · <code>tsc -b &amp;&amp; vite build</code> passed · non-root Dockerfile &amp; CI.</p>
+        </article>
+
+        <article class="flagship-card card">
+          <div class="card-top">
+            <span class="category-pill">API Reliability &amp; SRE</span>
+            <span class="branch-badge"><code>Node.js 22</code> · <code>OpenAPI 3.1</code></span>
+          </div>
+          <h3>API Lifecycle, Observability &amp; Runbook Service</h3>
+          <p class="project-desc">Zero-dependency Node.js REST service demonstrating API versioning (<code>/api/v1</code> with <code>Deprecation</code>/<code>Sunset</code> headers, <code>/api/v2</code> envelope), structured JSON logging with correlation IDs and secret redaction, <code>/healthz</code> &amp; <code>/metrics</code> probes, 64 KB payload caps, OpenAPI 3.1 spec, and incident triage <code>RUNBOOK.md</code>.</p>
+          <ul class="stack-tags" aria-label="Technology stack">
+            <li>Node.js 22</li><li>REST APIs</li><li>OpenAPI 3.1</li><li>Docker</li><li>GitHub Actions</li>
+          </ul>
+          <p class="evidence-text"><strong>Verified:</strong> <code>npm test</code> 5/5 passed · 0 secrets · non-root <code>node:22-alpine</code> Dockerfile &amp; CI.</p>
+        </article>
+      </div>
+    </section>
+
     <section id="education" class="cv-section card">
       <div class="section-head">
         <h2>Education, Certifications &amp; Languages</h2>
