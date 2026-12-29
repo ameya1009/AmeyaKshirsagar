@@ -32,7 +32,7 @@ function stripTags(html) {
 
 const PINNED_REPOS = [
   "formulalab",
-  "oracle-api-reliability-demo",
+  "api-reliability-kit",
   "ai-media-forensic-engine",
   "vedanta-os",
   "AmeyaKshirsagar",
